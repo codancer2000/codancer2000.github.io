@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460">
+  <defs>
+    <filter id="shadow6">
+      <feDropShadow dx="0.5" dy="1" stdDeviation="1.2" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr6" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <path d="M0,0 L6,2.5 L0,5 Z" fill="#3A7EC8"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="460" fill="#fff"/>
+
+  <text x="450" y="26" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" fill="#222">连续批处理 &amp; 缓存感知调度</text>
+
+  <!-- ===== Left: Static vs Continuous Batching ===== -->
+  <text x="225" y="55" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#444">(a) 静态批处理 vs. 连续批处理</text>
+
+  <!-- Static Batching -->
+  <text x="130" y="80" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#E41A1C">静态批处理 (Static Batching)</text>
+
+  <g transform="translate(18, 92)">
+    <!-- Batch frame -->
+    <rect x="0" y="0" width="380" height="100" rx="6" fill="#FFF5F5" stroke="#F5C6C6" stroke-width="1" stroke-dasharray="4,3"/>
+
+    <!-- Req A: short -->
+    <rect x="8" y="10" width="365" height="22" rx="4" fill="#E41A1C" opacity="0.7"/>
+    <text x="190" y="25" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#fff">Req A (短) ████████████████████▌ done</text>
+
+    <!-- Req B: long -->
+    <rect x="8" y="38" width="365" height="22" rx="4" fill="#3A7EC8" opacity="0.7"/>
+    <text x="190" y="53" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#fff">Req B (长) ██████████████████████████████████████████████▌</text>
+
+    <!-- Req C: short -->
+    <rect x="8" y="66" width="365" height="22" rx="4" fill="#E41A1C" opacity="0.7"/>
+    <text x="190" y="81" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#fff">Req C (短) ████████████████████▌ done</text>
+
+    <!-- Idle annotation -->
+    <rect x="160" y="66" width="213" height="22" rx="4" fill="#FFE0E0" opacity="0.6"/>
+    <text x="266" y="81" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7.5" fill="#E41A1C">⏱ A、C 等待 B 完成 → 资源浪费</text>
+  </g>
+
+  <!-- Continuous Batching -->
+  <text x="130" y="215" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#4DAF4A">连续批处理 (Continuous Batching)</text>
+
+  <g transform="translate(18, 228)">
+    <rect x="0" y="0" width="380" height="100" rx="6" fill="#F5FFF5" stroke="#C5E8C5" stroke-width="1" stroke-dasharray="4,3"/>
+
+    <!-- Dynamic slots -->
+    <rect x="8" y="10" width="365" height="22" rx="4" fill="#4DAF4A" opacity="0.7"/>
+    <text x="190" y="25" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#fff">Slot 1: Req A ██▌ → evict → Req D 加入 ████████▌</text>
+
+    <rect x="8" y="38" width="365" height="22" rx="4" fill="#3A7EC8" opacity="0.7"/>
+    <text x="190" y="53" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#fff">Slot 2: Req B ██████████████████████████████▌ → 持续执行</text>
+
+    <rect x="8" y="66" width="365" height="22" rx="4" fill="#4DAF4A" opacity="0.7"/>
+    <text x="190" y="81" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#fff">Slot 3: Req C ██▌ → evict → Req E 加入 █████████▌</text>
+
+    <!-- No idle time -->
+    <rect x="140" y="10" width="233" height="22" rx="4" fill="#D5F0D5" opacity="0.5"/>
+    <text x="256" y="25" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#2A7A2A">请求完成即释放 slot → 零空闲</text>
+  </g>
+
+  <!-- Implementation note -->
+  <text x="225" y="355" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#999">
+    与 PagedAttention 协同：动态分配/释放 KV cache 页 · 非连续地址空间
+  </text>
+
+  <!-- ===== Right: Cache-Aware Scheduling ===== -->
+  <text x="675" y="55" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#444">(b) 缓存感知调度 &amp; 负载均衡</text>
+
+  <g transform="translate(490, 72)">
+    <!-- Router -->
+    <rect x="100" y="10" width="210" height="45" rx="8" fill="#3A7EC8" filter="url(#shadow6)"/>
+    <text x="205" y="35" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="bold" fill="#fff">Cache-Aware Router</text>
+    <text x="205" y="48" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#BDD7EE">最长前缀匹配 (LPM) → 路由到最佳 Worker</text>
+
+    <!-- Incoming -->
+    <rect x="20" y="18" width="65" height="30" rx="4" fill="#E0E0E0" stroke="#BBB" stroke-width="1"/>
+    <text x="52" y="37" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#555">Request</text>
+    <line x1="85" y1="33" x2="98" y2="33" stroke="#3A7EC8" stroke-width="1.5" marker-end="url(#arr6)"/>
+
+    <!-- Worker 1 -->
+    <rect x="20" y="90" width="120" height="60" rx="6" fill="#E8F0F8" stroke="#5B9BD5" stroke-width="1.5" filter="url(#shadow6)"/>
+    <text x="80" y="112" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#3A7EC8">Worker 1</text>
+    <text x="80" y="130" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#4DAF4A">Cache Hit: 85%</text>
+    <text x="80" y="144" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#888">🔥 Hot (preferred)</text>
+
+    <!-- Worker 2 -->
+    <rect x="160" y="90" width="120" height="60" rx="6" fill="#E8F0F8" stroke="#9DC3E6" stroke-width="1.5" filter="url(#shadow6)"/>
+    <text x="220" y="112" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#3A7EC8">Worker 2</text>
+    <text x="220" y="130" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#E87B3A">Cache Hit: 62%</text>
+    <text x="220" y="144" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#888">🟡 Warm</text>
+
+    <!-- Worker 3 -->
+    <rect x="300" y="90" width="100" height="60" rx="6" fill="#F0F0F0" stroke="#CCC" stroke-width="1.5" filter="url(#shadow6)"/>
+    <text x="350" y="112" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#888">Worker 3</text>
+    <text x="350" y="130" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#E41A1C">Cache Hit: 30%</text>
+    <text x="350" y="144" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#888">❄️ Cold</text>
+
+    <!-- Router → workers -->
+    <line x1="140" y1="56" x2="80" y2="88" stroke="#4DAF4A" stroke-width="2.2" marker-end="url(#arr6)"/>
+    <line x1="205" y1="56" x2="220" y2="88" stroke="#E87B3A" stroke-width="1.5" marker-end="url(#arr6)"/>
+    <line x1="270" y1="56" x2="350" y2="88" stroke="#CCC" stroke-width="1" marker-end="url(#arr6)"/>
+
+    <!-- Annotations -->
+    <text x="350" y="180" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#888" font-style="italic">k-LPM 算法: 平衡缓存复用与公平性</text>
+
+    <!-- Schedule insight box -->
+    <rect x="20" y="200" width="380" height="75" rx="6" fill="#F8F8F8" stroke="#E0E0E0" stroke-width="1" filter="url(#shadow6)"/>
+    <text x="210" y="222" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#444">调度策略 (k-LPM)</text>
+    <text x="210" y="242" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" fill="#666">最长前缀匹配 (LPM) + k 个候选的公平性约束</text>
+    <text x="210" y="260" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" fill="#888" font-style="italic">离线场景 LPM 可证明最优 · 在线场景 k-LPM 降低 P99 TTFT</text>
+  </g>
+
+  <!-- Bottom bar -->
+  <rect x="18" y="430" width="864" height="2" fill="#E0E0E0"/>
+  <text x="450" y="450" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#BBB" font-style="italic">
+    连续批处理 + PagedAttention + 缓存感知路由 → 端到端性能最优
+  </text>
+</svg>

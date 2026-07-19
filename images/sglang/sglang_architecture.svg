@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560">
+  <defs>
+    <filter id="shadow" x="-2%" y="-2%" width="104%" height="104%">
+      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrowBlue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#3A7EC8"/>
+    </marker>
+    <marker id="arrowGray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#888"/>
+    </marker>
+    <marker id="arrowOrange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#E87B3A"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="560" fill="#fff"/>
+
+  <!-- Title -->
+  <text x="450" y="32" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="bold" fill="#222">SGLang 系统架构总览</text>
+
+  <!-- ===== LEFT: Frontend Language ===== -->
+  <rect x="24" y="66" width="400" height="394" rx="10" fill="#F0F6FC" stroke="#3A7EC8" stroke-width="2"/>
+  <rect x="24" y="66" width="400" height="36" rx="10" fill="#3A7EC8"/>
+  <rect x="24" y="92" width="400" height="2" fill="#3A7EC8"/>
+  <text x="224" y="90" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" fill="#fff">前端语言 (DSL)</text>
+
+  <!-- Primitives -->
+  <rect x="44" y="122" width="170" height="52" rx="6" fill="#5B9BD5" filter="url(#shadow)"/>
+  <text x="129" y="143" text-anchor="middle" font-family="DejaVu Sans, Arial, Consolas, monospace" font-size="12" font-weight="bold" fill="#fff">gen(name, ...)</text>
+  <text x="129" y="161" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#dce8f5">文本生成 · regex约束</text>
+
+  <rect x="234" y="122" width="170" height="52" rx="6" fill="#5B9BD5" filter="url(#shadow)"/>
+  <text x="319" y="143" text-anchor="middle" font-family="DejaVu Sans, Arial, Consolas, monospace" font-size="12" font-weight="bold" fill="#fff">select(choices)</text>
+  <text x="319" y="161" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#dce8f5">约束选择 · 分支控制</text>
+
+  <rect x="44" y="188" width="170" height="52" rx="6" fill="#9DC3E6" filter="url(#shadow)"/>
+  <text x="129" y="209" text-anchor="middle" font-family="DejaVu Sans, Arial, Consolas, monospace" font-size="12" font-weight="bold" fill="#fff">fork(n)</text>
+  <text x="129" y="227" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#3A5A7A">并行分支 · 复制状态</text>
+
+  <rect x="234" y="188" width="170" height="52" rx="6" fill="#9DC3E6" filter="url(#shadow)"/>
+  <text x="319" y="209" text-anchor="middle" font-family="DejaVu Sans, Arial, Consolas, monospace" font-size="12" font-weight="bold" fill="#fff">join()</text>
+  <text x="319" y="227" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#3A5A7A">合并结果 · 归约</text>
+
+  <rect x="44" y="254" width="360" height="44" rx="6" fill="#BDD7EE" filter="url(#shadow)"/>
+  <text x="224" y="273" text-anchor="middle" font-family="DejaVu Sans, Arial, Consolas, monospace" font-size="11" font-weight="bold" fill="#3A5A7A">s += "prompt text"  ·  s["variable"]</text>
+  <text x="224" y="289" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#5A7A9A">Prompt 追加 · 变量引用 · 异步非阻塞</text>
+
+  <!-- Python integration -->
+  <rect x="44" y="312" width="360" height="44" rx="6" fill="#E8F0F8" stroke="#9DC3E6" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="224" y="331" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#3A7EC8">@sgl.function 装饰器嵌入 Python 生态</text>
+  <text x="224" y="347" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#5A7A9A">标准 Python 控制流 · for · if/else · 库集成</text>
+
+  <!-- Input -->
+  <rect x="44" y="376" width="360" height="60" rx="6" fill="#E0E0E0" stroke="#BBB" stroke-width="1"/>
+  <text x="224" y="400" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#444">LLM 应用程序代码</text>
+  <text x="224" y="418" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#666">Agent · RAG · Multi-Turn Chat · Tree-of-Thought · JSON Decode</text>
+
+  <!-- Arrow: Input -> frontend -->
+  <line x1="224" y1="376" x2="224" y2="362" stroke="#AAA" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+
+  <!-- ===== RIGHT: Backend Runtime ===== -->
+  <rect x="472" y="66" width="404" height="394" rx="10" fill="#FFF5EE" stroke="#E87B3A" stroke-width="2"/>
+  <rect x="472" y="66" width="404" height="36" rx="10" fill="#E87B3A"/>
+  <rect x="472" y="92" width="404" height="2" fill="#E87B3A"/>
+  <text x="674" y="90" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" fill="#fff">后端运行时 (Runtime)</text>
+
+  <!-- Runtime components -->
+  <rect x="494" y="122" width="178" height="56" rx="6" fill="#E87B3A" filter="url(#shadow)"/>
+  <text x="583" y="146" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">RadixAttention</text>
+  <text x="583" y="164" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#FDE8D5">自动 KV Cache 复用</text>
+
+  <rect x="690" y="122" width="168" height="56" rx="6" fill="#E87B3A" filter="url(#shadow)"/>
+  <text x="774" y="146" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">Compressed FSM</text>
+  <text x="774" y="164" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#FDE8D5">结构化输出 · JSON</text>
+
+  <rect x="494" y="192" width="178" height="56" rx="6" fill="#F0A16C" filter="url(#shadow)"/>
+  <text x="583" y="216" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">HiCache</text>
+  <text x="583" y="234" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#FDF0E8">L1 GPU · L2 CPU · L3 分布式</text>
+
+  <rect x="690" y="192" width="168" height="56" rx="6" fill="#F0A16C" filter="url(#shadow)"/>
+  <text x="774" y="216" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">PagedAttention</text>
+  <text x="774" y="234" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#FDF0E8">分页 KV 内存管理</text>
+
+  <rect x="494" y="262" width="364" height="48" rx="6" fill="#F5C6A0" filter="url(#shadow)"/>
+  <text x="676" y="282" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#B85A20">Continuous Batching · Tokenizer · Scheduler</text>
+  <text x="676" y="300" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#C87A4A">连续批处理 · 缓存感知调度 · 张量并行</text>
+
+  <!-- Model backends -->
+  <rect x="494" y="322" width="364" height="44" rx="6" fill="#FDE8D5" stroke="#F0A16C" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="676" y="340" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#B85A20">FlashAttention · FlashInfer · Triton · CUDA kernels</text>
+  <text x="676" y="357" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#C87A4A">DeepSeek MLA · torch.compile · AMD ROCm</text>
+
+  <!-- Output -->
+  <rect x="494" y="376" width="364" height="60" rx="6" fill="#E0E0E0" stroke="#BBB" stroke-width="1"/>
+  <text x="676" y="400" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#444">模型输出</text>
+  <text x="676" y="418" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#666">文本 · JSON · 结构化数据 → 返回给前端程序</text>
+
+  <!-- Arrow: runtime -> output -->
+  <line x1="676" y1="376" x2="676" y2="366" stroke="#AAA" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+
+  <!-- Central arrow: Frontend -> Backend -->
+  <line x1="428" y1="290" x2="466" y2="290" stroke="#3A7EC8" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <text x="447" y="280" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#3A7EC8">编译</text>
+  <text x="447" y="308" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#3A7EC8">IR → 执行</text>
+
+  <!-- GPU label -->
+  <text x="674" y="478" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#999" font-style="italic">GPU: NVIDIA H100 / H200 / B200 · AMD MI300X</text>
+
+  <!-- Bottom bar -->
+  <rect x="24" y="484" width="852" height="2" fill="#E0E0E0"/>
+  <text x="450" y="506" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#999">
+    前后端协同设计 (Co-design)：DSL 表达复杂 LLM 程序逻辑 → Runtime 自动优化执行 (KV cache 复用 · 连续批处理 · 结构化解码)
+  </text>
+</svg>

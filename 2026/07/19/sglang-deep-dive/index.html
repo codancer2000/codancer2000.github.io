@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><meta><title>SGLang 原理解析 - Hexo</title><link rel="manifest" href="/manifest.json"><meta name="application-name" content="Meng Space"><meta name="msapplication-TileImage" content="/img/favicon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Meng Space"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="深入剖析 SGLang 的核心技术原理，包括 RadixAttention、Compressed FSM、HiCache 等关键创新，并配有论文风格的插图辅助理解"><meta property="og:type" content="blog"><meta property="og:title" content="SGLang 原理解析"><meta property="og:url" content="https://codancer2000.github.io/2026/07/19/sglang-deep-dive/"><meta property="og:site_name" content="Hexo"><meta property="og:description" content="深入剖析 SGLang 的核心技术原理，包括 RadixAttention、Compressed FSM、HiCache 等关键创新，并配有论文风格的插图辅助理解"><meta property="og:locale" content="en_US"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/logo.png"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/sglang_architecture.png"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/paper_sharing_wide.jpg"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/paper_radix_attn.jpg"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/paper_fsm_json_schema.png"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/paper_fsm_method1.png"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/paper_fsm_method2.png"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/paper_fsm_compare.png"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/hicache_architecture.png"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/batching_scheduling.png"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/paper_llama_7b.jpg"><meta property="og:image" content="https://codancer2000.github.io/images/sglang/paper_mixtral_8x7b.jpg"><meta property="article:published_time" content="2026-07-18T16:00:00.000Z"><meta property="article:modified_time" content="2026-07-19T08:21:54.654Z"><meta property="article:author" content="codancer"><meta property="article:tag" content="深度学习"><meta property="article:tag" content="SGLang"><meta property="article:tag" content="LLM推理"><meta property="article:tag" content="系统设计"><meta property="article:tag" content="KV Cache"><meta property="article:tag" content="结构化输出"><meta property="twitter:card" content="summary"><meta property="twitter:image:src" content="https://codancer2000.github.io/images/sglang/logo.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":"https://codancer2000.github.io/2026/07/19/sglang-deep-dive/"},"headline":"SGLang 原理解析","image":["https://codancer2000.github.io/images/sglang/logo.png","https://codancer2000.github.io/images/sglang/sglang_architecture.png","https://codancer2000.github.io/images/sglang/paper_sharing_wide.jpg","https://codancer2000.github.io/images/sglang/paper_radix_attn.jpg","https://codancer2000.github.io/images/sglang/paper_fsm_json_schema.png","https://codancer2000.github.io/images/sglang/paper_fsm_method1.png","https://codancer2000.github.io/images/sglang/paper_fsm_method2.png","https://codancer2000.github.io/images/sglang/paper_fsm_compare.png","https://codancer2000.github.io/images/sglang/hicache_architecture.png","https://codancer2000.github.io/images/sglang/batching_scheduling.png","https://codancer2000.github.io/images/sglang/paper_llama_7b.jpg","https://codancer2000.github.io/images/sglang/paper_mixtral_8x7b.jpg"],"datePublished":"2026-07-18T16:00:00.000Z","dateModified":"2026-07-19T08:21:54.654Z","author":{"@type":"Person","name":"codancer"},"publisher":{"@type":"Organization","name":"Hexo","logo":{"@type":"ImageObject","url":"https://codancer2000.github.io/img/logo.svg"}},"description":"深入剖析 SGLang 的核心技术原理，包括 RadixAttention、Compressed FSM、HiCache 等关键创新，并配有论文风格的插图辅助理解"}</script><link rel="canonical" href="https://codancer2000.github.io/2026/07/19/sglang-deep-dive/"><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0/css/all.css"><link data-pjax rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.7.0/styles/atom-one-light.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;600&amp;family=Source+Code+Pro"><link data-pjax rel="stylesheet" href="/css/default.css"><style>body>.footer,body>.navbar,body>.section{opacity:0}</style><!--!--><!--!--><!--!--><!--!--><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cookieconsent@3.1.1/build/cookieconsent.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/css/lightgallery.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/css/justifiedGallery.min.css"><!--!--><!--!--><!--!--><!--!--><!--!--><style>.pace{-webkit-pointer-events:none;pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.pace-inactive{display:none}.pace .pace-progress{background:#3273dc;position:fixed;z-index:2000;top:0;right:100%;width:100%;height:2px}</style><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><!--!--><!--!--><!-- hexo injector head_end start --><script>
+  (function () {
+      function switchTab() {
+          if (!location.hash) {
+            return;
+          }
+
+          const id = '#' + CSS.escape(location.hash.substring(1));
+          const $tabMenu = document.querySelector(`.tabs a[href="${id}"]`);
+          if (!$tabMenu) {
+            return;
+          }
+
+          const $tabMenuContainer = $tabMenu.parentElement.parentElement;
+          Array.from($tabMenuContainer.children).forEach($menu => $menu.classList.remove('is-active'));
+          Array.from($tabMenuContainer.querySelectorAll('a'))
+              .map($menu => document.getElementById($menu.getAttribute("href").substring(1)))
+              .forEach($content => $content.classList.add('is-hidden'));
+
+          if ($tabMenu) {
+              $tabMenu.parentElement.classList.add('is-active');
+          }
+          const $activeTab = document.querySelector(id);
+          if ($activeTab) {
+              $activeTab.classList.remove('is-hidden');
+          }
+      }
+      switchTab();
+      window.addEventListener('hashchange', switchTab, false);
+  })();
+  </script><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body class="is-2-column"><nav class="navbar navbar-main"><div class="container navbar-container"><div class="navbar-brand justify-content-center"><a class="navbar-item navbar-logo" href="/"><img src="/img/logo.svg" alt="Hexo" height="28"></a></div><div class="navbar-menu"><div class="navbar-start"><a class="navbar-item" href="/">Home</a><a class="navbar-item" href="/archives">Archives</a><a class="navbar-item" href="/categories">Categories</a><a class="navbar-item" href="/tags">Tags</a><a class="navbar-item" href="/about">About</a></div><div class="navbar-end"><a class="navbar-item" target="_blank" rel="noopener" title="Download on GitHub" href="https://github.com/ppoffice/hexo-theme-icarus"><i class="fab fa-github"></i></a><a class="navbar-item search" title="Search" href="javascript:;"><i class="fas fa-search"></i></a></div></div></div></nav><section class="section"><div class="container"><div class="columns"><div class="column order-2 column-main is-8-tablet is-8-desktop is-8-widescreen"><div class="card"><article class="card-content article" role="article"><div class="article-meta is-size-7 is-uppercase level is-mobile"><div class="level-left"><span class="level-item">Posted&nbsp;<time dateTime="2026-07-18T16:00:00.000Z" title="2026/7/19 00:00:00">2026-07-19</time></span><span class="level-item">Updated&nbsp;<time dateTime="2026-07-19T08:21:54.654Z" title="2026/7/19 16:21:54">2026-07-19</time></span><span class="level-item"><a class="link-muted" href="/categories/%E6%8A%80%E6%9C%AF/">技术</a><span> / </span><a class="link-muted" href="/categories/%E6%8A%80%E6%9C%AF/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/">系统设计</a></span><span class="level-item">25 minutes read (About 3773 words)</span></div></div><h1 class="title is-3 is-size-4-mobile">SGLang 原理解析</h1><div class="content"><p><img src="/../images/sglang/logo.png" alt="SGLang"></p>
+<blockquote>
+<p><strong>论文</strong>: <a target="_blank" rel="noopener" href="https://proceedings.neurips.cc/paper_files/paper/2024/file/724be4472168f31ba1c9ac630f15dec8-Paper-Conference.pdf">SGLang: Efficient Execution of Structured Language Model Programs</a> (NeurIPS 2024, Most Influential Paper)<br><strong>项目</strong>: <a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang">sgl-project&#x2F;sglang</a></p>
+</blockquote>
+<span id="more"></span>
+
+<hr>
+<h2 id="摘要"><a href="#摘要" class="headerlink" title="摘要"></a>摘要</h2><p>随着大语言模型（LLM）在 Agent、RAG、多轮对话等复杂场景的广泛应用，推理服务系统的性能瓶颈日益凸显。传统的 LLM 推理框架往往将前端编程模型与后端执行引擎割裂设计，导致 KV cache 复用率低、结构化输出缓慢、批处理效率不足。SGLang 由 UC Berkeley 的 LMSys 团队提出，通过<strong>前后端协同设计</strong>（co-design），将富有表现力的前端 DSL 与高度优化的后端运行时深度融合，实现了最高 <strong>6.4× 的吞吐量提升</strong>。本文将深入剖析 SGLang 的核心技术原理。</p>
+<hr>
+<h2 id="1-背景：LLM-推理服务的核心挑战"><a href="#1-背景：LLM-推理服务的核心挑战" class="headerlink" title="1. 背景：LLM 推理服务的核心挑战"></a>1. 背景：LLM 推理服务的核心挑战</h2><p>要理解 SGLang 的设计动机，首先需要审视 LLM 推理服务的特性：</p>
+<p><strong>LLM 推理是内存密集型任务。</strong> 每个 token 的生成需要访问模型全部权重和当前序列的 KV cache。KV cache 存储了所有先前 token 的 key-value 投影，随着序列长度线性增长——长对话或大批次可能迅速耗尽 GPU 显存。</p>
+<p><strong>LLM 应用日益复杂。</strong> 现代 LLM 应用远不止「输入 prompt → 获得回答」这么简单。Agent 需要多步推理和工具调用，RAG 系统需要上下文拼接和重排序，Tree-of-Thought 需要分支探索和回溯，多轮对话需要维护长程上下文。这些模式导致大量<strong>前缀共享</strong>——不同请求之间往往存在大量重复的公共前缀（如 system prompt、few-shot 示例、共享上下文）。</p>
+<p><strong>传统系统的前后端割裂。</strong> vLLM、TGI、TensorRT-LLM 等框架主要关注后端的执行效率，而 Guidance、LMQL 等前端 DSL 则专注于表达力。这种割裂导致前端无法将程序的高层语义（如分支、前缀共享）传递给后端，后端也就无法利用这些信息进行针对性优化。</p>
+<p>SGLang 的核心洞察是：<strong>将前端程序结构与后端 KV cache 管理统一起来，实现系统级的协同优化。</strong></p>
+<hr>
+<h2 id="2-系统架构总览"><a href="#2-系统架构总览" class="headerlink" title="2. 系统架构总览"></a>2. 系统架构总览</h2><p><img src="/../images/sglang/sglang_architecture.png" alt="SGLang 系统架构"></p>
+<p>SGLang 由两大部分构成：<strong>前端语言（DSL）</strong>和<strong>后端运行时（Runtime）</strong>。</p>
+<h3 id="2-1-前端语言：嵌入-Python-的-DSL"><a href="#2-1-前端语言：嵌入-Python-的-DSL" class="headerlink" title="2.1 前端语言：嵌入 Python 的 DSL"></a>2.1 前端语言：嵌入 Python 的 DSL</h3><p>SGLang 前端是一套嵌入 Python 的领域特定语言，通过 <code>@sgl.function</code> 装饰器定义 LLM 程序：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> sglang <span class="keyword">as</span> sgl</span><br><span class="line"></span><br><span class="line"><span class="meta">@sgl.function</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">multi_turn_agent</span>(<span class="params">s, question</span>):</span><br><span class="line">    s += sgl.system(<span class="string">&quot;You are a helpful assistant with access to tools.&quot;</span>)</span><br><span class="line">    s += sgl.user(question)</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 第一步：决策是否使用工具</span></span><br><span class="line">    s += sgl.gen(<span class="string">&quot;decision&quot;</span>, choices=[<span class="string">&quot;use_tool&quot;</span>, <span class="string">&quot;answer_directly&quot;</span>])</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> s[<span class="string">&quot;decision&quot;</span>] == <span class="string">&quot;use_tool&quot;</span>:</span><br><span class="line">        <span class="comment"># 第二步：选择工具并生成参数</span></span><br><span class="line">        s += sgl.gen(<span class="string">&quot;tool_call&quot;</span>, regex=<span class="string">r&#x27;&#123;&quot;tool&quot;: &quot;\w+&quot;, &quot;args&quot;: &#123;.+&#125;&#125;&#x27;</span>)</span><br><span class="line">        <span class="comment"># ... 执行工具调用，将结果拼接回 prompt ...</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 最终回答</span></span><br><span class="line">    s += sgl.gen(<span class="string">&quot;answer&quot;</span>, max_tokens=<span class="number">512</span>, temperature=<span class="number">0.7</span>)</span><br></pre></td></tr></table></figure>
+
+<p><strong>核心原语：</strong></p>
+<table>
+<thead>
+<tr>
+<th>原语</th>
+<th>语义</th>
+<th>关键特性</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gen(name, ...)</code></td>
+<td>生成一段文本</td>
+<td>异步非阻塞，支持 <code>regex</code> 约束</td>
+</tr>
+<tr>
+<td><code>select(choices)</code></td>
+<td>从候选中选择最优</td>
+<td>约束在预定义集合内</td>
+</tr>
+<tr>
+<td><code>fork(n)</code></td>
+<td>并行复制 n 个 prompt 状态</td>
+<td>每个分支独立生成</td>
+</tr>
+<tr>
+<td><code>join()</code></td>
+<td>合并并行分支结果</td>
+<td>支持多数投票等归约策略</td>
+</tr>
+<tr>
+<td><code>s += &quot;...&quot;</code></td>
+<td>追加内容到 prompt</td>
+<td>支持文本、变量引用 <code>s[&quot;var&quot;]</code></td>
+</tr>
+<tr>
+<td><code>image() / video()</code></td>
+<td>插入多模态输入</td>
+<td>支持视觉语言模型</td>
+</tr>
+</tbody></table>
+<p><code>gen()</code> 调用的非阻塞性至关重要——它类似于 CUDA kernel launch，提交后立即返回，允许 Python 代码继续执行。这也使得多个 <code>gen()</code> 可以<strong>并发提交到后端</strong>，后端通过连续批处理统一调度。</p>
+<h3 id="2-2-后端运行时：六大核心优化"><a href="#2-2-后端运行时：六大核心优化" class="headerlink" title="2.2 后端运行时：六大核心优化"></a>2.2 后端运行时：六大核心优化</h3><p>后端运行时是 SGLang 的性能引擎，包含以下关键组件：</p>
+<ol>
+<li><strong>RadixAttention</strong> — 基于 Radix Tree 的自动 KV cache 复用（见第 3 节）</li>
+<li><strong>Compressed FSM</strong> — 压缩有限状态机驱动的结构化输出加速（见第 4 节）</li>
+<li><strong>HiCache</strong> — 层次化（GPU&#x2F;CPU&#x2F;分布式）KV 缓存系统（见第 5 节）</li>
+<li><strong>PagedAttention</strong> — 分页式 KV cache 内存管理，消除碎片</li>
+<li><strong>Continuous Batching</strong> — 请求完成即时释放 slot，零空闲等待</li>
+<li><strong>Cache-Aware Scheduling</strong> — 基于缓存命中率的智能路由与负载均衡</li>
+</ol>
+<p>前后端通过<strong>中间表示（IR）</strong>桥接：前端程序被编译为 tokenized program IR，后端解析 IR 并执行优化后的推理调度。</p>
+<hr>
+<h2 id="3-RadixAttention：自动-KV-Cache-复用"><a href="#3-RadixAttention：自动-KV-Cache-复用" class="headerlink" title="3. RadixAttention：自动 KV Cache 复用"></a>3. RadixAttention：自动 KV Cache 复用</h2><h3 id="3-1-核心思想"><a href="#3-1-核心思想" class="headerlink" title="3.1 核心思想"></a>3.1 核心思想</h3><p>RadixAttention 是 SGLang 最核心的创新。其基本思想简洁而优雅：</p>
+<blockquote>
+<p><strong>将 KV cache 组织为一棵 Radix Tree（基数树），自动检测和复用请求间的公共前缀。</strong></p>
+</blockquote>
+<p>传统的 LLM 推理框架在请求完成后丢弃 KV cache。但在 SGLang 的视角下，多个请求往往共享大量前缀。下图展示了四种常见的 KV cache 复用模式：</p>
+<p><img src="/../images/sglang/paper_sharing_wide.jpg" alt="KV Cache 共享模式"></p>
+<blockquote>
+<p>四种 KV cache 复用场景：(a) Few-shot learning 共享示例前缀，(b) Self-consistency 共享问题前缀，(c) 多轮对话共享历史，(d) Tree-of-thought 共享搜索路径。蓝框 &#x3D; 可共享的 prompt 部分，绿框 &#x3D; 不可共享的 prompt 部分，黄框 &#x3D; 不可共享的模型输出。**</p>
+</blockquote>
+<p>RadixAttention 无需任何手动标注——前端程序中多次调用 <code>gen()</code>、<code>fork()</code> 等原语时，后端自动维护 Radix Tree 进行<strong>最长前缀匹配</strong>（Longest Prefix Match, LPM）。</p>
+<h3 id="3-2-Radix-Tree-的数据结构"><a href="#3-2-Radix-Tree-的数据结构" class="headerlink" title="3.2 Radix Tree 的数据结构"></a>3.2 Radix Tree 的数据结构</h3><p>Radix Tree（又称 Patricia Trie）是标准 Trie 的空间优化版本：</p>
+<ul>
+<li><strong>每条边标记的是 token 序列</strong>（而非单个 token），减少树深度</li>
+<li><strong>每个节点对应一段连续 token 的 KV cache</strong>，存储在 GPU 显存的 paged layout 中</li>
+<li>从根到叶子的路径构成一个请求的完整前缀</li>
+<li>共享前缀的请求复用同一组节点，避免重复计算和存储</li>
+</ul>
+<p>树的维护涉及九种动态操作：节点插入、节点分裂（前缀分叉时）、节点合并、叶子 LRU 淘汰等。树结构存储在 CPU 内存中，维护开销极低；KV cache 数据存储在 GPU 显存中。</p>
+<p><img src="/../images/sglang/paper_radix_attn.jpg" alt="Radix Tree 动态演化"></p>
+<blockquote>
+<p>Radix Tree 在九个时间步内的动态演化过程。🟢 绿色 &#x3D; 新添加节点，🔵 蓝色 &#x3D; 缓存命中&#x2F;访问节点，🔴 橙色 &#x3D; LRU 淘汰节点。步骤包括：(1) 空树 → (2) 首个请求 → (3) 同一会话新轮次 (命中) → (4) 新会话 (节点分裂) → (5) LRU 淘汰 → (6) Few-shot 请求 → (7) 批量请求 (分裂共享) → (8)-(9) 自一致性采样与淘汰。</p>
+</blockquote>
+<h3 id="3-3-淘汰策略与调度"><a href="#3-3-淘汰策略与调度" class="headerlink" title="3.3 淘汰策略与调度"></a>3.3 淘汰策略与调度</h3><p>GPU 显存有限，RadixAttention 采用 <strong>LRU（最近最少使用）叶节点优先淘汰</strong>策略，递归删除叶子节点。配合<strong>缓存感知调度策略</strong>进一步提升命中率：</p>
+<ul>
+<li><strong>LPM 调度器</strong>：在每个调度步骤贪心地选择最长前缀匹配的请求</li>
+<li><strong>离线场景</strong>：已知所有请求时，LPM 可证明最优（能最大化总缓存命中次数）</li>
+<li><strong>在线场景</strong>：2025 年的理论分析证明，带 TTFT 约束的在线调度是 NP-hard，进而提出 <strong>k-LPM 算法</strong>在缓存复用与公平性之间取得平衡</li>
+</ul>
+<h3 id="3-4-与前端的协同"><a href="#3-4-与前端的协同" class="headerlink" title="3.4 与前端的协同"></a>3.4 与前端的协同</h3><p>RadixAttention 的强大之处在于它与前端 DSL 的无缝协同：</p>
+<ul>
+<li><code>fork(n)</code> 创建 n 个并行分支 → 所有分支共享 fork 点之前的 KV cache</li>
+<li><code>select(choices)</code> 后的分支 → 共享选择点之前的上下文</li>
+<li>连续多个 <code>gen()</code> 调用 → 前一个 gen 的输出成为后续 gen 的前缀</li>
+</ul>
+<p>这些模式在 Agent、RAG、多轮对话中极其常见。RadixAttention 将前端的高层语义自动转化为 KV cache 复用，对用户完全透明。</p>
+<hr>
+<h2 id="4-Compressed-FSM：结构化输出加速"><a href="#4-Compressed-FSM：结构化输出加速" class="headerlink" title="4. Compressed FSM：结构化输出加速"></a>4. Compressed FSM：结构化输出加速</h2><h3 id="4-1-问题与挑战"><a href="#4-1-问题与挑战" class="headerlink" title="4.1 问题与挑战"></a>4.1 问题与挑战</h3><p>许多应用场景要求 LLM 输出结构化的数据——JSON、SQL、代码、数学表达式等。传统方法在每个生成步骤都要检查输出是否符合模式约束，这在字符级别实现时非常低效。当 FSM 处于确定性前缀路径（如 JSON 的 <code>&#123;&quot;name&quot;: &quot;</code> 部分）时，每个字符仍需要一次完整的 GPU 前向传播，造成严重的计算浪费。</p>
+<p>SGLang 的 Compressed FSM 通过三个关键步骤解决此问题。首先将 JSON Schema 转换为正则表达式，再编译为字符级有限状态机：</p>
+<p><img src="/../images/sglang/paper_fsm_json_schema.png" alt="JSON Schema → Regex → FSM"></p>
+<blockquote>
+<p>JSON Schema 到 FSM 的转换过程。</p>
+</blockquote>
+<p><strong>FSM 压缩（核心创新）</strong></p>
+<p>从字符级 FSM 出发，递归合并<strong>单一路径上的连续转移边</strong>：找到「singular transition」——源节点只有一条出边且只接受一个字符，将连续的 singular transitions 合并为一条压缩边。压缩前后对比如下：</p>
+<p><img src="/../images/sglang/paper_fsm_method1.png" alt="FSM 压缩对比"><br><img src="/../images/sglang/paper_fsm_method2.png" alt="Jump-Forward 解码"></p>
+<blockquote>
+<p>压缩前字符级 FSM vs. 压缩后 FSM，以及 Jump-Forward 解码示意图。</p>
+</blockquote>
+<h3 id="4-3-性能表现"><a href="#4-3-性能表现" class="headerlink" title="4.3 性能表现"></a>4.3 性能表现</h3><p>Compressed FSM 实现了<strong>令结构化输出比无约束输出更快</strong>的反直觉结果。与 Outlines + vLLM 和 Guidance + llama.cpp 等基线相比，延迟降低最高 2×，吞吐量提升最高 2.5×：</p>
+<p><img src="/../images/sglang/paper_fsm_compare.png" alt="FSM 性能对比"></p>
+<blockquote>
+<p><strong>图源: LMSYS Blog 2024-02-05 — 不同系统的结构化输出性能对比。SGLang 的 Compressed FSM 在延迟和吞吐量上均显著优于基线。</strong></p>
+</blockquote>
+<p>SGLang 支持多种接口——Engine API（<code>regex=</code> 参数）、OpenAI-compatible API（<code>response_format</code>）、以及 XGrammar 后端的进一步加速。</p>
+<hr>
+<h2 id="5-HiCache：层次化-KV-缓存"><a href="#5-HiCache：层次化-KV-缓存" class="headerlink" title="5. HiCache：层次化 KV 缓存"></a>5. HiCache：层次化 KV 缓存</h2><h3 id="5-1-设计动机"><a href="#5-1-设计动机" class="headerlink" title="5.1 设计动机"></a>5.1 设计动机</h3><p><img src="/../images/sglang/hicache_architecture.png" alt="HiCache 架构"></p>
+<p>RadixAttention 利用 GPU 空闲显存作为 KV cache 的 L1 缓存。但在实际部署中，GPU 显存容量有限（H200 约 80 GB），而跨请求的 KV cache 总量可能远超显存容量。HiCache（Hierarchical KV Cache）将缓存扩展到三级层次——灵感来自现代 CPU 的 L1&#x2F;L2&#x2F;L3 缓存体系：</p>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>位置</th>
+<th>容量</th>
+<th>延迟</th>
+<th>作用域</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>L1</strong></td>
+<td>GPU 显存 (HBM)</td>
+<td>~80 GB</td>
+<td>&lt;1 μs</td>
+<td>单实例私有</td>
+</tr>
+<tr>
+<td><strong>L2</strong></td>
+<td>主机内存 (CPU DRAM)</td>
+<td>~1 TB</td>
+<td>~10 μs</td>
+<td>单实例私有</td>
+</tr>
+<tr>
+<td><strong>L3</strong></td>
+<td>分布式存储</td>
+<td>近乎无限</td>
+<td>ms 级</td>
+<td>集群全局共享</td>
+</tr>
+</tbody></table>
+<h3 id="5-2-三阶段工作流"><a href="#5-2-三阶段工作流" class="headerlink" title="5.2 三阶段工作流"></a>5.2 三阶段工作流</h3><p><strong>Phase 1: Local Match（本地匹配）</strong> — 遍历 HiRadixTree 从根节点做最长前缀匹配，找到在 L1&#x2F;L2 中已缓存的 KV 数据。仅涉及树遍历，无数据拷贝，极其快速。</p>
+<p><strong>Phase 2: Prefetch from L3（远程预取）</strong> — 对于本地未命中的 tokens，查询 L3 分布式存储后端。三种策略：<code>best_effort</code>（不等待）、<code>wait_complete</code>（等全部预取完成）、<code>timeout</code>（超时平衡）。</p>
+<p><strong>Phase 3: Write-back（写回）</strong> — 将频繁访问的 KV cache 沿 L1→L2→L3 逐级沉降：<code>write_through</code>（实时写回所有层级）、<code>write_through_selective</code>（仅热数据）、<code>write_back</code>（淘汰时批量写回）。</p>
+<h3 id="5-3-关键优化"><a href="#5-3-关键优化" class="headerlink" title="5.3 关键优化"></a>5.3 关键优化</h3><ul>
+<li><strong>零拷贝传输</strong>：L2 和 L3 后端间使用 RDMA 或共享内存避免数据拷贝</li>
+<li><strong>页优先存储布局</strong>：按页而非按层组织 KV cache，提升批量 I&#x2F;O 效率</li>
+<li><strong>GPU-assisted I&#x2F;O kernels</strong>：比 <code>cudaMemcpyAsync</code> 快 <strong>3×</strong></li>
+<li><strong>计算-传输重叠</strong>：加载 Layer N+1 时并行计算 Layer N</li>
+<li><strong>MLA 优化</strong>：DeepSeek MLA 架构下仅 rank 0 执行写回</li>
+</ul>
+<hr>
+<h2 id="6-连续批处理与缓存感知调度"><a href="#6-连续批处理与缓存感知调度" class="headerlink" title="6. 连续批处理与缓存感知调度"></a>6. 连续批处理与缓存感知调度</h2><p><img src="/../images/sglang/batching_scheduling.png" alt="连续批处理与调度"></p>
+<h3 id="6-1-从静态批处理到连续批处理"><a href="#6-1-从静态批处理到连续批处理" class="headerlink" title="6.1 从静态批处理到连续批处理"></a>6.1 从静态批处理到连续批处理</h3><p>传统的<strong>静态批处理</strong>将多个请求组成固定批次，整个批次必须等待最长的请求完成后才能释放。<strong>连续批处理</strong>通过将 KV cache 按页管理（PagedAttention），实现了请求完成即时释放 slot、零空闲等待。</p>
+<h3 id="6-2-缓存感知路由"><a href="#6-2-缓存感知路由" class="headerlink" title="6.2 缓存感知路由"></a>6.2 缓存感知路由</h3><p>在多 worker 的部署场景下，请求路由器（Cache-Aware Router）不仅考虑负载均衡，更优先考虑缓存命中：将每个 incoming request 路由到与其前缀匹配度最高的 worker。<strong>k-LPM 算法</strong>在 LPM 贪心策略的基础上加入公平性约束，有效降低了 P99 首 token 延迟（TTFT）。</p>
+<hr>
+<h2 id="7-性能评估"><a href="#7-性能评估" class="headerlink" title="7. 性能评估"></a>7. 性能评估</h2><h3 id="7-1-吞吐量"><a href="#7-1-吞吐量" class="headerlink" title="7.1 吞吐量"></a>7.1 吞吐量</h3><p>在 MMLU、HellaSwag、ReAct Agent、Tree-of-Thought、JSON 解码、多轮对话、RAG 等多样化工作负载上，SGLang 相比 vLLM 和 Guidance 实现了显著吞吐量提升，整体最高可达 <strong>6.4×</strong>。</p>
+<p><img src="/../images/sglang/paper_llama_7b.jpg" alt="Llama 7B 性能对比"></p>
+<blockquote>
+<p><strong>图源: LMSYS Blog 2024-01-17 — Llama 7B 上各工作负载的吞吐量对比。SGLang (蓝色) 在所有场景中均优于 vLLM (橙色) 和 Guidance (灰色)。</strong></p>
+</blockquote>
+<p><img src="/../images/sglang/paper_mixtral_8x7b.jpg" alt="Mixtral 8x7B 性能对比"></p>
+<blockquote>
+<p><strong>图源: LMSYS Blog 2024-01-17 — Mixtral 8x7B 上的性能评估，展示了 SGLang 对 MoE 模型的良好支持。</strong></p>
+</blockquote>
+<p>SGLang 在 Tree-of-Thought 等高度分支的工作负载上提升最为显著（RadixAttention 的前缀复用优势最大化），在 JSON 解码等结构化场景中 Compressed FSM 带来额外加速，而多轮对话和 RAG 等常见场景中也能稳定获得数倍提升。</p>
+<hr>
+<h2 id="9-总结与展望"><a href="#9-总结与展望" class="headerlink" title="9. 总结与展望"></a>9. 总结与展望</h2><p>SGLang 代表了 LLM 推理服务系统的最新范式——通过前后端协同设计，将程序语义转化为系统优化机会。RadixAttention 实现自动 KV cache 复用，Compressed FSM 加速结构化输出，HiCache 扩展缓存容量边界，连续批处理与缓存感知调度则确保了端到端的高吞吐与低延迟。</p>
+<p>SGLang 已成为开源社区最活跃的 LLM 推理项目之一，理解 SGLang 的设计原理，不仅能帮助我们更好地部署和优化 LLM 应用，也为设计和实现下一代推理系统提供了宝贵的参考。</p>
+<hr>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://proceedings.neurips.cc/paper_files/paper/2024/file/724be4472168f31ba1c9ac630f15dec8-Paper-Conference.pdf">SGLang: Efficient Execution of Structured Language Model Programs</a> — Lianmin Zheng et al., NeurIPS 2024</li>
+<li><a target="_blank" rel="noopener" href="https://lmsys.org/blog/2024-01-17-sglang/">Fast and Expressive LLM Inference with RadixAttention and SGLang</a> — LMSys Blog, Jan 2024</li>
+<li><a target="_blank" rel="noopener" href="https://lmsys.org/blog/2024-02-05-compressed-fsm/">Fast JSON Decoding for Local LLMs with Compressed Finite State Machine</a> — LMSys Blog, Feb 2024</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang">SGLang GitHub Repository</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.sglang.io/">SGLang Documentation</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.sglang.io/docs/advanced_features/hicache_design">HiCache System Design and Optimization</a></li>
+<li><a target="_blank" rel="noopener" href="https://deepwiki.com/sgl-project/sglang">SGLang NeurIPS 2024 论文解读</a></li>
+</ol>
+</div><div class="article-licensing box"><div class="licensing-title"><p>SGLang 原理解析</p><p><a href="https://codancer2000.github.io/2026/07/19/sglang-deep-dive/">https://codancer2000.github.io/2026/07/19/sglang-deep-dive/</a></p></div><div class="licensing-meta level is-mobile"><div class="level-left"><div class="level-item is-narrow"><div><h6>Author</h6><p>codancer</p></div></div><div class="level-item is-narrow"><div><h6>Posted on</h6><p>2026-07-19</p></div></div><div class="level-item is-narrow"><div><h6>Updated on</h6><p>2026-07-19</p></div></div><div class="level-item is-narrow"><div><h6>Licensed under</h6><p><a class="icons" rel="noopener" target="_blank" title="Creative Commons" href="https://creativecommons.org/"><i class="icon fab fa-creative-commons"></i></a><a class="icons" rel="noopener" target="_blank" title="Attribution" href="https://creativecommons.org/licenses/by/4.0/"><i class="icon fab fa-creative-commons-by"></i></a><a class="icons" rel="noopener" target="_blank" title="Noncommercial" href="https://creativecommons.org/licenses/by-nc/4.0/"><i class="icon fab fa-creative-commons-nc"></i></a></p></div></div></div></div></div><div class="article-tags is-size-7 mb-4"><span class="mr-2">#</span><a class="link-muted mr-2" rel="tag" href="/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/">深度学习</a><a class="link-muted mr-2" rel="tag" href="/tags/SGLang/">SGLang</a><a class="link-muted mr-2" rel="tag" href="/tags/LLM%E6%8E%A8%E7%90%86/">LLM推理</a><a class="link-muted mr-2" rel="tag" href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/">系统设计</a><a class="link-muted mr-2" rel="tag" href="/tags/KV-Cache/">KV Cache</a><a class="link-muted mr-2" rel="tag" href="/tags/%E7%BB%93%E6%9E%84%E5%8C%96%E8%BE%93%E5%87%BA/">结构化输出</a></div><div class="sharethis-inline-share-buttons"></div><script src="codancer2000.github.io" defer></script></article></div><!--!--><nav class="post-navigation mt-4 level is-mobile"><div class="level-end"><a class="article-nav-next level level-item link-muted" href="/2026/04/19/how-llms-work/"><span class="level-item">深入浅出：大语言模型（LLM）是如何工作的？</span><i class="level-item fas fa-chevron-right"></i></a></div></nav><div class="card"><div class="card-content"><h3 class="title is-5">Comments</h3><div id="disqus_thread"><noscript>Please enable JavaScript to view the <a target="_blank" rel="noopener" href="//disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript></div><script>var disqus_config = function () {
+            this.page.url = 'https://codancer2000.github.io/2026/07/19/sglang-deep-dive/';
+            this.page.identifier = '2026/07/19/sglang-deep-dive/';
+        };
+        (function() {
+            var d = document, s = d.createElement('script');  
+            s.src = '//' + 'codancer blog' + '.disqus.com/embed.js';
+            s.setAttribute('data-timestamp', +new Date());
+            (d.head || d.body).appendChild(s);
+        })();</script></div></div></div><div class="column column-left is-4-tablet is-4-desktop is-4-widescreen  order-1"><div class="card widget" data-type="profile"><div class="card-content"><nav class="level"><div class="level-item has-text-centered flex-shrink-1"><div><figure class="image is-128x128 mx-auto mb-2"><img class="avatar" src="/img/avatar.png" alt="Codancer"></figure><p class="title is-size-4 is-block" style="line-height:inherit;">Codancer</p><p class="is-size-6 is-flex justify-content-center"><i class="fas fa-map-marker-alt mr-1"></i><span>Nanjing, China</span></p></div></div></nav><nav class="level is-mobile"><div class="level-item has-text-centered is-marginless"><div><p class="heading">Posts</p><a href="/archives"><p class="title">7</p></a></div></div><div class="level-item has-text-centered is-marginless"><div><p class="heading">Categories</p><a href="/categories"><p class="title">8</p></a></div></div><div class="level-item has-text-centered is-marginless"><div><p class="heading">Tags</p><a href="/tags"><p class="title">28</p></a></div></div></nav><div class="level is-mobile is-multiline"><a class="level-item button is-transparent is-marginless" target="_blank" rel="me noopener" title="Github" href="https://github.com/codancer2000"><i class="fab fa-github"></i></a><a class="level-item button is-transparent is-marginless" target="_blank" rel="me noopener" title="RSS" href="/"><i class="fas fa-rss"></i></a></div></div></div><!--!--><div class="card widget" data-type="categories"><div class="card-content"><div class="menu"><h3 class="menu-label">Categories</h3><ul class="menu-list"><li><a class="level is-mobile" href="/categories/%E6%8A%80%E6%9C%AF/"><span class="level-start"><span class="level-item">技术</span></span><span class="level-end"><span class="level-item tag">2</span></span></a><ul><li><a class="level is-mobile" href="/categories/%E6%8A%80%E6%9C%AF/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/"><span class="level-start"><span class="level-item">人工智能</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li><li><a class="level is-mobile" href="/categories/%E6%8A%80%E6%9C%AF/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/"><span class="level-start"><span class="level-item">系统设计</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li></ul></li><li><a class="level is-mobile" href="/categories/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/"><span class="level-start"><span class="level-item">论文阅读</span></span><span class="level-end"><span class="level-item tag">2</span></span></a><ul><li><a class="level is-mobile" href="/categories/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/%E7%B3%BB%E7%BB%9F/"><span class="level-start"><span class="level-item">系统</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li><li><a class="level is-mobile" href="/categories/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/%E9%9D%99%E6%80%81%E5%88%86%E6%9E%90/"><span class="level-start"><span class="level-item">静态分析</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li></ul></li><li><a class="level is-mobile" href="/categories/%E9%9D%99%E6%80%81%E5%88%86%E6%9E%90/"><span class="level-start"><span class="level-item">静态分析</span></span><span class="level-end"><span class="level-item tag">3</span></span></a><ul><li><a class="level is-mobile" href="/categories/%E9%9D%99%E6%80%81%E5%88%86%E6%9E%90/%E7%BF%BB%E8%AF%91/"><span class="level-start"><span class="level-item">翻译</span></span><span class="level-end"><span class="level-item tag">3</span></span></a></li></ul></li></ul></div></div></div><div class="card widget" data-type="recent-posts"><div class="card-content"><h3 class="menu-label">Recents</h3><article class="media"><div class="media-content"><p class="date"><time dateTime="2026-07-18T16:00:00.000Z">2026-07-19</time></p><p class="title"><a href="/2026/07/19/sglang-deep-dive/">SGLang 原理解析</a></p><p class="categories"><a href="/categories/%E6%8A%80%E6%9C%AF/">技术</a> / <a href="/categories/%E6%8A%80%E6%9C%AF/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/">系统设计</a></p></div></article><article class="media"><div class="media-content"><p class="date"><time dateTime="2026-04-18T16:00:00.000Z">2026-04-19</time></p><p class="title"><a href="/2026/04/19/how-llms-work/">深入浅出：大语言模型（LLM）是如何工作的？</a></p><p class="categories"><a href="/categories/%E6%8A%80%E6%9C%AF/">技术</a> / <a href="/categories/%E6%8A%80%E6%9C%AF/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD/">人工智能</a></p></div></article><article class="media"><div class="media-content"><p class="date"><time dateTime="2026-02-28T16:00:00.000Z">2026-03-01</time></p><p class="title"><a href="/2026/03/01/Tai-e-new-front/">Two Approaches to Fast Bytecode Frontend for Static Analysis</a></p><p class="categories"><a href="/categories/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/">论文阅读</a> / <a href="/categories/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/%E9%9D%99%E6%80%81%E5%88%86%E6%9E%90/">静态分析</a></p></div></article><article class="media"><div class="media-content"><p class="date"><time dateTime="2025-05-31T16:00:00.000Z">2025-06-01</time></p><p class="title"><a href="/2025/06/01/AIAgentsObv/">论文阅读：《AgentSight：System-Level Observability for AI Agents Using eBPF》</a></p><p class="categories"><a href="/categories/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/">论文阅读</a> / <a href="/categories/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/%E7%B3%BB%E7%BB%9F/">系统</a></p></div></article><article class="media"><div class="media-content"><p class="date"><time dateTime="2025-02-28T16:00:00.000Z">2025-03-01</time></p><p class="title"><a href="/2025/03/01/sca-03-lattice/">SPA第三章：Lattice Theory</a></p><p class="categories"><a href="/categories/%E9%9D%99%E6%80%81%E5%88%86%E6%9E%90/">静态分析</a> / <a href="/categories/%E9%9D%99%E6%80%81%E5%88%86%E6%9E%90/%E7%BF%BB%E8%AF%91/">翻译</a></p></div></article></div></div><div class="card widget" data-type="archives"><div class="card-content"><div class="menu"><h3 class="menu-label">Archives</h3><ul class="menu-list"><li><a class="level is-mobile" href="/archives/2026/07/"><span class="level-start"><span class="level-item">July 2026</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li><li><a class="level is-mobile" href="/archives/2026/04/"><span class="level-start"><span class="level-item">April 2026</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li><li><a class="level is-mobile" href="/archives/2026/03/"><span class="level-start"><span class="level-item">March 2026</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li><li><a class="level is-mobile" href="/archives/2025/06/"><span class="level-start"><span class="level-item">June 2025</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li><li><a class="level is-mobile" href="/archives/2025/03/"><span class="level-start"><span class="level-item">March 2025</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li><li><a class="level is-mobile" href="/archives/2025/02/"><span class="level-start"><span class="level-item">February 2025</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li><li><a class="level is-mobile" href="/archives/2025/01/"><span class="level-start"><span class="level-item">January 2025</span></span><span class="level-end"><span class="level-item tag">1</span></span></a></li></ul></div></div></div><div class="card widget" data-type="tags"><div class="card-content"><div class="menu"><h3 class="menu-label">Tags</h3><div class="field is-grouped is-grouped-multiline"><div class="control"><a class="tags has-addons" href="/tags/AI/"><span class="tag">AI</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/AI-Agent/"><span class="tag">AI Agent</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/Bytecode/"><span class="tag">Bytecode</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/KV-Cache/"><span class="tag">KV Cache</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/LLM/"><span class="tag">LLM</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/LLM%E6%8E%A8%E7%90%86/"><span class="tag">LLM推理</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/OOPSLA/"><span class="tag">OOPSLA</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/SGLang/"><span class="tag">SGLang</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/SPA/"><span class="tag">SPA</span><span class="tag">3</span></a></div><div class="control"><a class="tags has-addons" href="/tags/Tai-e/"><span class="tag">Tai-e</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/Transformer/"><span class="tag">Transformer</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/eBPF/"><span class="tag">eBPF</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/"><span class="tag">可观测性</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E5%BD%A2%E5%BC%8F%E8%AF%AD%E4%B9%89/"><span class="tag">形式语义</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80/"><span class="tag">数学基础</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E6%A0%BC%E7%90%86%E8%AE%BA/"><span class="tag">格理论</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/"><span class="tag">深度学习</span><span class="tag">2</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E7%90%86%E8%AE%BA%E5%9F%BA%E7%A1%80/"><span class="tag">理论基础</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E7%A8%8B%E5%BA%8F%E5%88%86%E6%9E%90/"><span class="tag">程序分析</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E7%B3%BB%E7%BB%9F%E5%AE%89%E5%85%A8/"><span class="tag">系统安全</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1/"><span class="tag">系统设计</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E7%BB%93%E6%9E%84%E5%8C%96%E8%BE%93%E5%87%BA/"><span class="tag">结构化输出</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/"><span class="tag">编程语言</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E7%BC%96%E8%AF%91%E5%99%A8/"><span class="tag">编译器</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E7%BF%BB%E8%AF%91/"><span class="tag">翻译</span><span class="tag">3</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E8%87%AA%E7%84%B6%E8%AF%AD%E8%A8%80%E5%A4%84%E7%90%86/"><span class="tag">自然语言处理</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/"><span class="tag">论文阅读</span><span class="tag">1</span></a></div><div class="control"><a class="tags has-addons" href="/tags/%E9%9D%99%E6%80%81%E5%88%86%E6%9E%90/"><span class="tag">静态分析</span><span class="tag">4</span></a></div></div></div></div></div><div class="card widget" data-type="subscribe-email"><div class="card-content"><div class="menu"><h3 class="menu-label">Subscribe for updates</h3><form action="https://feedburner.google.com/fb/a/mailverify" method="post" target="popupwindow" onsubmit="window.open(&#039;https://feedburner.google.com/fb/a/mailverify?uri=&#039;,&#039;popupwindow&#039;,&#039;scrollbars=yes,width=550,height=520&#039;);return true"><input type="hidden" value="" name="uri"><input type="hidden" name="loc" value="en_US"><div class="field has-addons"><div class="control has-icons-left is-expanded"><input class="input" name="email" type="email" placeholder="Email"><span class="icon is-small is-left"><i class="fas fa-envelope"></i></span></div><div class="control"><input class="button" type="submit" value="Subscribe"></div></div></form></div></div></div><div class="card widget" data-type="subscribe-email"><div class="card-content"><div class="menu"><h3 class="menu-label">follow.it</h3><form action="" method="post" target="_blank"><div class="field has-addons"><div class="control has-icons-left is-expanded"><input class="input" name="email" type="email" placeholder="Email"><span class="icon is-small is-left"><i class="fas fa-envelope"></i></span></div><div class="control"><input class="button" type="submit" value="Subscribe"></div></div></form></div></div></div></div><!--!--></div></div></section><footer class="footer"><div class="container"><div class="level"><div class="level-start"><a class="footer-logo is-block mb-2" href="/"><img src="/img/logo.svg" alt="Hexo" height="28"></a><p class="is-size-7"><span>&copy; 2026 codancer</span>  Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> &amp; <a href="https://github.com/ppoffice/hexo-theme-icarus" target="_blank" rel="noopener">Icarus</a></p><p class="is-size-7">© 2019</p></div><div class="level-end"><div class="field has-addons"><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="Creative Commons" href="https://creativecommons.org/"><i class="fab fa-creative-commons"></i></a></p><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="Attribution 4.0 International" href="https://creativecommons.org/licenses/by/4.0/"><i class="fab fa-creative-commons-by"></i></a></p><p class="control"><a class="button is-transparent is-large" target="_blank" rel="noopener" title="Download on GitHub" href="https://github.com/ppoffice/hexo-theme-icarus"><i class="fab fa-github"></i></a></p></div></div></div></div></footer><script src="https://cdn.jsdelivr.net/npm/jquery@3.3.1/dist/jquery.min.js"></script><script src="https://cdn.jsdelivr.net/npm/moment@2.22.2/min/moment-with-locales.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipboard@2.0.4/dist/clipboard.min.js" defer></script><script>moment.locale("en");</script><script>var IcarusThemeSettings = {
+            article: {
+                highlight: {
+                    clipboard: true,
+                    fold: 'unfolded'
+                }
+            }
+        };</script><script data-pjax src="/js/column.js"></script><script src="/js/animation.js"></script><a id="back-to-top" title="Back to top" href="javascript:;"><i class="fas fa-chevron-up"></i></a><script data-pjax src="/js/back_to_top.js" defer></script><!--!--><!--!--><!--!--><script src="https://cdn.jsdelivr.net/npm/cookieconsent@3.1.1/build/cookieconsent.min.js" defer></script><script>window.addEventListener("load", () => {
+      window.cookieconsent.initialise({
+        type: "info",
+        theme: "edgeless",
+        static: false,
+        position: "bottom-left",
+        content: {
+          message: "This website uses cookies to improve your experience.",
+          dismiss: "Got it!",
+          allow: "Allow cookies",
+          deny: "Decline",
+          link: "Learn more",
+          policy: "Cookie Policy",
+          href: "https://www.cookiesandyou.com/",
+        },
+        palette: {
+          popup: {
+            background: "#edeff5",
+            text: "#838391"
+          },
+          button: {
+            background: "#4b81e8"
+          },
+        },
+      });
+    });</script><script src="https://cdn.jsdelivr.net/npm/lightgallery@1.10.0/dist/js/lightgallery.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/justifiedGallery@3.8.1/dist/js/jquery.justifiedGallery.min.js" defer></script><script>window.addEventListener("load", () => {
+            if (typeof $.fn.lightGallery === 'function') {
+                $('.article').lightGallery({ selector: '.gallery-item' });
+            }
+            if (typeof $.fn.justifiedGallery === 'function') {
+                if ($('.justified-gallery > p > .gallery-item').length) {
+                    $('.justified-gallery > p > .gallery-item').unwrap();
+                }
+                $('.justified-gallery').justifiedGallery();
+            }
+        });</script><!--!--><!--!--><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.1/dist/katex.min.css"><script src="https://cdn.jsdelivr.net/npm/katex@0.15.1/dist/katex.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/katex@0.15.1/dist/contrib/auto-render.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/katex@0.15.1/dist/contrib/mhchem.min.js" defer></script><script>window.addEventListener("load", function() {
+            document.querySelectorAll('[role="article"] > .content').forEach(function(element) {
+                renderMathInElement(element);
+            });
+        });</script><script type="text/javascript" id="MathJax-script" async>MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']]
+      },
+      svg: {
+        fontCache: 'global'
+      },
+      chtml: {
+        matchFontHeight: false
+      }
+    };</script><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script src="/js/pjax.js"></script><!--!--><!--!--><!--!--><script data-pjax src="/js/main.js" defer></script><div class="searchbox"><div class="searchbox-container"><div class="searchbox-header"><div class="searchbox-input-container"><input class="searchbox-input" type="text" placeholder="Type something..."></div><a class="searchbox-close" href="javascript:;">×</a></div><div class="searchbox-body"></div></div></div><script src="/js/insight.js" defer></script><script>document.addEventListener('DOMContentLoaded', function () {
+            loadInsight({"contentUrl":"/content.json"}, {"hint":"Type something...","untitled":"(Untitled)","posts":"Posts","pages":"Pages","categories":"Categories","tags":"Tags"});
+        });</script></body></html>

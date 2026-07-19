@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460">
+  <defs>
+    <filter id="shadow3">
+      <feDropShadow dx="0.8" dy="1" stdDeviation="1.2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrBlue3" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <path d="M0,0 L6,2.5 L0,5 Z" fill="#3A7EC8"/>
+    </marker>
+    <marker id="arrGreen3" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <path d="M0,0 L6,2.5 L0,5 Z" fill="#4DAF4A"/>
+    </marker>
+    <marker id="arrOrange3" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <path d="M0,0 L6,2.5 L0,5 Z" fill="#E87B3A"/>
+    </marker>
+    <marker id="arrGray3" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto">
+      <path d="M0,0 L6,2.5 L0,5 Z" fill="#999"/>
+    </marker>
+    <linearGradient id="gradBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3A7EC8"/>
+      <stop offset="100%" stop-color="#2A5E98"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="900" height="460" fill="#fff"/>
+
+  <text x="450" y="28" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" fill="#222">压缩有限状态机 (Compressed FSM): 结构化输出加速</text>
+
+  <!-- ===== Phase 1: Schema → Regex → FSM ===== -->
+  <rect x="20" y="50" width="270" height="390" rx="8" fill="#FAFAFA" stroke="#E0E0E0" stroke-width="1.5"/>
+  <rect x="20" y="50" width="270" height="30" rx="8" fill="#3A7EC8"/>
+  <rect x="20" y="72" width="270" height="2" fill="#3A7EC8"/>
+  <text x="155" y="70" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">阶段 1: JSON Schema → FSM</text>
+
+  <!-- JSON schema box -->
+  <rect x="38" y="100" width="234" height="70" rx="5" fill="#E8F0F8" stroke="#9DC3E6" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="155" y="120" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" font-weight="bold" fill="#3A7EC8">JSON Schema</text>
+  <text x="155" y="140" text-anchor="middle" font-family="DejaVu Sans, Arial, Consolas, monospace" font-size="8" fill="#555">
+    <tspan x="155" dy="0">{</tspan>
+    <tspan x="155" dy="12">  "type": "object",</tspan>
+    <tspan x="155" dy="12">  "properties": { "name":</tspan>
+    <tspan x="155" dy="12">    {"type": "string"} }</tspan>
+    <tspan x="155" dy="12">}</tspan>
+  </text>
+
+  <!-- Arrow down -->
+  <line x1="155" y1="175" x2="155" y2="195" stroke="#3A7EC8" stroke-width="1.8" marker-end="url(#arrBlue3)"/>
+  <text x="170" y="190" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#3A7EC8">→ regex</text>
+
+  <!-- Regex box -->
+  <rect x="38" y="200" width="234" height="40" rx="5" fill="#E8F0F8" stroke="#9DC3E6" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="155" y="217" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" font-weight="bold" fill="#3A7EC8">正则表达式</text>
+  <text x="155" y="233" text-anchor="middle" font-family="DejaVu Sans, Arial, Consolas, monospace" font-size="8" fill="#555">"name"\s*:\s*"\w+"</text>
+
+  <!-- Arrow down -->
+  <line x1="155" y1="245" x2="155" y2="265" stroke="#3A7EC8" stroke-width="1.8" marker-end="url(#arrBlue3)"/>
+  <text x="170" y="260" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#3A7EC8">→ convert</text>
+
+  <!-- Character-level FSM -->
+  <text x="155" y="290" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" font-weight="bold" fill="#3A7EC8">字符级 FSM</text>
+
+  <!-- Mini FSM nodes -->
+  <g>
+    <circle cx="70" cy="320" r="10" fill="url(#gradBlue)" filter="url(#shadow3)"/>
+    <text x="70" y="324" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff">0</text>
+
+    <circle cx="110" cy="320" r="10" fill="url(#gradBlue)" filter="url(#shadow3)"/>
+    <text x="110" y="324" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff">1</text>
+
+    <circle cx="150" cy="320" r="10" fill="url(#gradBlue)" filter="url(#shadow3)"/>
+    <text x="150" y="324" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff">2</text>
+
+    <circle cx="190" cy="320" r="10" fill="url(#gradBlue)" filter="url(#shadow3)"/>
+    <text x="190" y="324" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff">3</text>
+
+    <circle cx="230" cy="320" r="10" fill="url(#gradBlue)" filter="url(#shadow3)"/>
+    <text x="230" y="324" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff">4</text>
+
+    <!-- Edge labels -->
+    <line x1="80" y1="320" x2="99" y2="320" stroke="#3A7EC8" stroke-width="1.5" marker-end="url(#arrBlue3)"/>
+    <text x="90" y="312" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#3A7EC8">"</text>
+
+    <line x1="120" y1="320" x2="139" y2="320" stroke="#3A7EC8" stroke-width="1.5" marker-end="url(#arrBlue3)"/>
+    <text x="130" y="312" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#3A7EC8">n</text>
+
+    <line x1="160" y1="320" x2="179" y2="320" stroke="#3A7EC8" stroke-width="1.5" marker-end="url(#arrBlue3)"/>
+    <text x="170" y="312" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#3A7EC8">a</text>
+
+    <line x1="200" y1="320" x2="219" y2="320" stroke="#3A7EC8" stroke-width="1.5" marker-end="url(#arrBlue3)"/>
+    <text x="210" y="312" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#3A7EC8">m</text>
+
+    <!-- Accept state ring -->
+    <circle cx="230" cy="320" r="13" fill="none" stroke="#3A7EC8" stroke-width="2"/>
+  </g>
+
+  <text x="155" y="355" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#999">每步仅允许 1 个有效字符 → 串行解码</text>
+
+  <!-- Phase separator arrows -->
+  <line x1="294" y1="245" x2="322" y2="245" stroke="#999" stroke-width="2" marker-end="url(#arrGray3)"/>
+
+  <!-- ===== Phase 2: Compression ===== -->
+  <rect x="328" y="50" width="244" height="190" rx="8" fill="#FAFAFA" stroke="#E0E0E0" stroke-width="1.5"/>
+  <rect x="328" y="50" width="244" height="30" rx="8" fill="#4DAF4A"/>
+  <rect x="328" y="72" width="244" height="2" fill="#4DAF4A"/>
+  <text x="450" y="70" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">阶段 2: FSM 压缩</text>
+
+  <!-- Before -->
+  <text x="360" y="105" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" font-weight="bold" fill="#E87B3A">压缩前:</text>
+  <g>
+    <circle cx="380" cy="130" r="8" fill="#E87B3A"/>
+    <circle cx="410" cy="130" r="8" fill="#E87B3A"/>
+    <circle cx="440" cy="130" r="8" fill="#E87B3A"/>
+    <circle cx="470" cy="130" r="8" fill="#E87B3A"/>
+    <circle cx="500" cy="130" r="8" fill="#E87B3A"/>
+    <text x="380" y="133" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#fff">0</text>
+    <text x="410" y="133" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#fff">1</text>
+    <text x="440" y="133" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#fff">2</text>
+    <text x="470" y="133" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#fff">3</text>
+    <text x="500" y="133" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7" fill="#fff">4</text>
+    <line x1="388" y1="130" x2="402" y2="130" stroke="#E87B3A" stroke-width="1.5"/>
+    <line x1="418" y1="130" x2="432" y2="130" stroke="#E87B3A" stroke-width="1.5"/>
+    <line x1="448" y1="130" x2="462" y2="130" stroke="#E87B3A" stroke-width="1.5"/>
+    <line x1="478" y1="130" x2="492" y2="130" stroke="#E87B3A" stroke-width="1.5"/>
+  </g>
+  <text x="450" y="160" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#999">每个字符一个状态 → 5 次 GPU 推理</text>
+
+  <!-- Arrow down -->
+  <line x1="450" y1="175" x2="450" y2="195" stroke="#4DAF4A" stroke-width="2" marker-end="url(#arrGreen3)"/>
+
+  <!-- After -->
+  <text x="360" y="215" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" font-weight="bold" fill="#4DAF4A">压缩后:</text>
+  <g>
+    <circle cx="390" cy="235" r="10" fill="#4DAF4A"/>
+    <text x="390" y="239" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff">S</text>
+    <circle cx="510" cy="235" r="10" fill="#4DAF4A"/>
+    <text x="510" y="239" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" font-weight="bold" fill="#fff">E</text>
+    <line x1="400" y1="235" x2="499" y2="235" stroke="#4DAF4A" stroke-width="3" marker-end="url(#arrGreen3)"/>
+    <text x="450" y="228" text-anchor="middle" font-family="DejaVu Sans, Arial, Consolas, monospace" font-size="11" font-weight="bold" fill="#4DAF4A">"name"</text>
+  </g>
+  <text x="450" y="265" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#999">合并单一路径 → 1 跳直达</text>
+
+  <!-- ===== Phase 3: Jump-Forward Decoding ===== -->
+  <rect x="328" y="255" width="244" height="185" rx="8" fill="#FAFAFA" stroke="#E0E0E0" stroke-width="1.5"/>
+  <rect x="328" y="255" width="244" height="30" rx="8" fill="#984EA3"/>
+  <rect x="328" y="277" width="244" height="2" fill="#984EA3"/>
+  <text x="450" y="275" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">阶段 3: Jump-Forward 解码</text>
+
+  <rect x="342" y="300" width="216" height="30" rx="4" fill="#F0E6F5" stroke="#C9A8D6" stroke-width="1"/>
+  <text x="450" y="319" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#6A3D7A">① 匹配到压缩边 → 跳过 GPU</text>
+
+  <rect x="342" y="338" width="216" height="30" rx="4" fill="#F0E6F5" stroke="#C9A8D6" stroke-width="1"/>
+  <text x="450" y="357" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#6A3D7A">② Tokenize &amp; 直接追加 KV cache</text>
+
+  <rect x="342" y="376" width="216" height="30" rx="4" fill="#F0E6F5" stroke="#C9A8D6" stroke-width="1"/>
+  <text x="450" y="395" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#6A3D7A">③ 到达分支点 → GPU forward pass</text>
+
+  <text x="450" y="425" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#999">循环执行直到终态</text>
+
+  <!-- Phase separator arrows -->
+  <line x1="576" y1="245" x2="604" y2="245" stroke="#999" stroke-width="2" marker-end="url(#arrGray3)"/>
+
+  <!-- ===== Phase 4: Result ===== -->
+  <rect x="610" y="50" width="270" height="390" rx="8" fill="#FAFAFA" stroke="#E0E0E0" stroke-width="1.5"/>
+  <rect x="610" y="50" width="270" height="30" rx="8" fill="#E41A1C"/>
+  <rect x="610" y="72" width="270" height="2" fill="#E41A1C"/>
+  <text x="745" y="70" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">性能收益</text>
+
+  <!-- Metrics -->
+  <g>
+    <rect x="630" y="105" width="230" height="55" rx="6" fill="#FFF5F5" stroke="#F5C6C6" stroke-width="1.5" filter="url(#shadow3)"/>
+    <text x="745" y="128" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="bold" fill="#E41A1C">↓ 延迟降低 2×</text>
+    <text x="745" y="147" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#888">vs. Outlines + vLLM</text>
+  </g>
+
+  <g>
+    <rect x="630" y="175" width="230" height="55" rx="6" fill="#FFF5F5" stroke="#F5C6C6" stroke-width="1.5" filter="url(#shadow3)"/>
+    <text x="745" y="198" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="bold" fill="#E41A1C">↑ 吞吐量提升 2.5×</text>
+    <text x="745" y="217" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#888">vs. Guidance + llama.cpp</text>
+  </g>
+
+  <!-- Key insight -->
+  <rect x="630" y="250" width="230" height="85" rx="6" fill="#F0F6FC" stroke="#9DC3E6" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="745" y="275" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#3A7EC8">核心洞察</text>
+  <text x="745" y="295" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" fill="#555">确定性前缀路径无需 GPU 推理</text>
+  <text x="745" y="312" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" fill="#555">配合 RadixAttention 共享 KV cache</text>
+  <text x="745" y="329" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" fill="#555">约束解码比无约束解码更快</text>
+
+  <!-- Tool support -->
+  <rect x="630" y="350" width="230" height="75" rx="6" fill="#F8F8F8" stroke="#E0E0E0" stroke-width="1" filter="url(#shadow3)"/>
+  <text x="745" y="372" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#444">支持接口</text>
+  <text x="745" y="392" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#666">Engine API: regex="…"</text>
+  <text x="745" y="408" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#666">OpenAI-compatible: response_format</text>
+  <text x="745" y="424" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#666">XGrammar 后端集成</text>
+</svg>
