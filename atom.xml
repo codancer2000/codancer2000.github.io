@@ -10,7 +10,7 @@
   <rights>All rights reserved 2026, Codancer</rights>
   <subtitle>技术博客</subtitle>
   <title>Meng Space</title>
-  <updated>2026-08-02T09:07:33.631Z</updated>
+  <updated>2026-08-02T09:09:42.414Z</updated>
   <entry>
     <author>
       <name>Codancer</name>
@@ -34,8 +34,8 @@
 <p>然而，Kafka 有一个让开发者又爱又恨的特性——<strong>Consumer Group Rebalance（消费者组重平衡）</strong>。Rebalance 本是 Kafka 实现高可用和负载均衡的关键机制，但<strong>一次糟糕的 rebalance 足以让整个消费链路停滞数十秒</strong>，引发消息积压、延迟抖动，甚至在极端情况下形成”频繁 rebalance → 消费变慢 → 触发更多 rebalance”的恶性循环。</p>
 <p>本文将从 Kafka 的基本架构出发，循序渐进地剖析 rebalance 的触发机制、协议细节和实际影响，并给出经过生产验证的优化建议。</p>]]>
     </summary>
-    <title>Kafka Rebalance 问题深度解析：从架构原理到实战优化</title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <title>Kafka Rebalance机制解读</title>
+    <updated>2026-08-02T09:09:42.414Z</updated>
   </entry>
   <entry>
     <author>
@@ -61,7 +61,7 @@
 <p>它为什么如此重要？要回答这个问题，我们需要从 Transformer 的一个”先天缺陷”讲起。</p>]]>
     </summary>
     <title>旋转位置编码（RoPE）是如何在 LLM 中发挥作用的？</title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <updated>2026-08-02T09:09:42.414Z</updated>
   </entry>
   <entry>
     <author>
@@ -83,7 +83,7 @@
     <published>2026-07-19T00:00:00.000Z</published>
     <summary>深入剖析 SGLang 的核心技术原理，包括 RadixAttention、Compressed FSM、HiCache 等关键创新，并配有论文风格的插图辅助理解</summary>
     <title>SGLang 原理解析</title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <updated>2026-08-02T09:09:42.415Z</updated>
   </entry>
   <entry>
     <author>
@@ -107,7 +107,7 @@
 <p>但你有没有好奇过：<strong>这些模型内部到底是如何工作的？</strong> 为什么一串文字输入进去，就能得到如此智能的回复？</p>]]>
     </summary>
     <title>深入浅出：大语言模型（LLM）是如何工作的？</title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <updated>2026-08-02T09:09:42.414Z</updated>
   </entry>
   <entry>
     <author>
@@ -130,7 +130,7 @@
       <![CDATA[<p><em>OOPSLA 2025</em>  </p>]]>
     </summary>
     <title>Two Approaches to Fast Bytecode Frontend for Static Analysis</title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <updated>2026-08-02T09:09:42.414Z</updated>
   </entry>
   <entry>
     <author>
@@ -153,7 +153,7 @@
       <![CDATA[<p><a href="https://www.arxiv.org/abs/2508.0273628">Arxiv Paper: 《AgentSight: System-Level Observability for AI Agents Using eBPF》</a></p>]]>
     </summary>
     <title>论文阅读：《AgentSight：System-Level Observability for AI Agents Using eBPF》</title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <updated>2026-08-02T09:09:42.413Z</updated>
   </entry>
   <entry>
     <author>
@@ -176,7 +176,7 @@
       <![CDATA[<p><em>Translation of《Static Program Analysis》by Anders Møller and Michael I. Schwartzbach</em>  </p>]]>
     </summary>
     <title>SPA第三章：Lattice Theory</title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <updated>2026-08-02T09:09:42.415Z</updated>
   </entry>
   <entry>
     <author>
@@ -199,7 +199,7 @@
       <![CDATA[<p><em>Translation of《Static Program Analysis》by Anders Møller and Michael I. Schwartzbach</em>  </p>]]>
     </summary>
     <title>SPA第二章：一种简单的命令式编程语言</title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <updated>2026-08-02T09:09:42.415Z</updated>
   </entry>
   <entry>
     <author>
@@ -224,6 +224,6 @@
     <title>
       <![CDATA[SPA第一章：静态程序分析的应用&程序的不可判定性]]>
     </title>
-    <updated>2026-08-02T09:07:33.631Z</updated>
+    <updated>2026-08-02T09:09:42.414Z</updated>
   </entry>
 </feed>
