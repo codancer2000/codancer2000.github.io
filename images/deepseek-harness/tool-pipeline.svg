@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 920" font-family="Noto Sans SC">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <text x="600" y="44" text-anchor="middle" font-size="28" font-weight="700" fill="#1a2333">工具执行流水线：不改循环，也能插入策略</text>
+
+  <!-- legend -->
+  <g font-size="12.5" fill="#5b6b7f">
+    <rect x="250" y="62" width="14" height="14" rx="4" fill="#f1f5f9" stroke="#64748b"/>
+    <text x="270" y="74">持久事件</text>
+    <rect x="372" y="62" width="14" height="14" rx="4" fill="#EEF2FF" stroke="#4D6BFE"/>
+    <text x="392" y="74">waterfall 钩子</text>
+    <rect x="516" y="62" width="14" height="14" rx="4" fill="#FEF3E2" stroke="#d97706"/>
+    <text x="536" y="74">守卫 / 审批</text>
+    <rect x="640" y="62" width="14" height="14" rx="4" fill="#EAF7F0" stroke="#16a34a"/>
+    <text x="660" y="74">工具主体</text>
+    <rect x="760" y="62" width="14" height="14" rx="4" fill="#F3EEFE" stroke="#7c3aed"/>
+    <text x="780" y="74">不变量</text>
+    <rect x="868" y="62" width="14" height="14" rx="4" fill="#E6F7F6" stroke="#0d9488"/>
+    <text x="888" y="74">结果通知</text>
+  </g>
+
+  <!-- 1 -->
+  <g>
+    <rect x="340" y="96" width="520" height="54" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+    <text x="600" y="128" text-anchor="middle" font-size="15" font-weight="600" fill="#1a2333">模型输出：assistant 消息含 tool-call 块</text>
+  </g>
+  <line x1="600" y1="150" x2="600" y2="170" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 2 -->
+  <g>
+    <rect x="340" y="174" width="520" height="54" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+    <text x="600" y="206" text-anchor="middle" font-size="15" fill="#1a2333">
+      <tspan font-weight="600">会话事件 </tspan>
+      <tspan font-weight="700" font-family="Consolas">tool/call</tspan>
+      <tspan font-weight="600"> —— 执行前落盘</tspan>
+    </text>
+  </g>
+  <line x1="600" y1="228" x2="600" y2="248" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 3 -->
+  <g>
+    <rect x="340" y="252" width="520" height="54" rx="12" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.5"/>
+    <text x="600" y="284" text-anchor="middle" font-size="15" fill="#3b4fd8">
+      <tspan font-weight="700" font-family="Consolas">tools/pre-execute</tspan>
+      <tspan font-weight="600"> waterfall（hooks · 权限 · 沙箱）</tspan>
+    </text>
+  </g>
+  <line x1="600" y1="306" x2="600" y2="326" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 4 -->
+  <g>
+    <rect x="340" y="330" width="520" height="54" rx="12" fill="#FEF3E2" stroke="#d97706" stroke-width="1.5"/>
+    <text x="600" y="362" text-anchor="middle" font-size="15" font-weight="700" fill="#b45309">单调守卫 + ctx.approval（deny / 一次性审批）</text>
+  </g>
+  <line x1="600" y1="384" x2="600" y2="404" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 5 -->
+  <g>
+    <rect x="340" y="408" width="520" height="54" rx="12" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.5"/>
+    <text x="600" y="440" text-anchor="middle" font-size="15" fill="#3b4fd8">
+      <tspan font-weight="700" font-family="Consolas">tools/execute</tspan>
+      <tspan font-weight="600"> waterfall（超时 · 重试 · 指标）</tspan>
+    </text>
+  </g>
+  <line x1="600" y1="462" x2="600" y2="482" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 6 -->
+  <g>
+    <rect x="340" y="486" width="520" height="54" rx="12" fill="#EAF7F0" stroke="#16a34a" stroke-width="1.5"/>
+    <text x="600" y="518" text-anchor="middle" font-size="15" font-weight="700" fill="#15803d">工具主体 execute()（含 fs 先读后编辑守卫）</text>
+  </g>
+  <line x1="600" y1="540" x2="600" y2="560" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 7 -->
+  <g>
+    <rect x="340" y="564" width="520" height="54" rx="12" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.5"/>
+    <text x="600" y="596" text-anchor="middle" font-size="15" fill="#3b4fd8">
+      <tspan font-weight="700" font-family="Consolas">tools/post-execute</tspan>
+      <tspan font-weight="600"> waterfall（接受 · 阻止 · 替换 · 添加上下文）</tspan>
+    </text>
+  </g>
+  <line x1="600" y1="618" x2="600" y2="638" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 8 -->
+  <g>
+    <rect x="340" y="642" width="520" height="54" rx="12" fill="#F3EEFE" stroke="#7c3aed" stroke-width="1.5"/>
+    <text x="600" y="674" text-anchor="middle" font-size="15" font-weight="700" fill="#6d28d9">finalizeContent —— 最后的内容不变量</text>
+  </g>
+  <line x1="600" y1="696" x2="600" y2="716" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 9 -->
+  <g>
+    <rect x="340" y="720" width="520" height="54" rx="12" fill="#E6F7F6" stroke="#0d9488" stroke-width="1.5"/>
+    <text x="600" y="752" text-anchor="middle" font-size="15" fill="#0f766e">
+      <tspan font-weight="700" font-family="Consolas">tools/result</tspan>
+      <tspan font-weight="600"> 同步通知（冻结权威结果）</tspan>
+    </text>
+  </g>
+  <line x1="600" y1="774" x2="600" y2="794" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 10 -->
+  <g>
+    <rect x="340" y="798" width="520" height="54" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+    <text x="600" y="830" text-anchor="middle" font-size="15" fill="#1a2333">
+      <tspan font-weight="600">会话事件 </tspan>
+      <tspan font-weight="700" font-family="Consolas">tool/result</tspan>
+      <tspan font-weight="600"> —— 面向模型的单一结果</tspan>
+    </text>
+  </g>
+
+  <!-- deny branch -->
+  <path d="M860 357 L920 357 L920 591 L864 591" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 3" fill="none" marker-end="url(#a)"/>
+  <text x="928" y="474" font-size="12.5" fill="#dc2626">deny / 拒绝</text>
+  <text x="928" y="494" font-size="12.5" fill="#dc2626">跳过 execute() 主体</text>
+  <text x="928" y="514" font-size="12.5" fill="#dc2626">仍走 post-execute</text>
+</svg>

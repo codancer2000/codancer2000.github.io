@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" font-family="Noto Sans SC">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4D6BFE"/>
+    </marker>
+  </defs>
+
+  <text x="600" y="46" text-anchor="middle" font-size="28" font-weight="700" fill="#1a2333">能力 seam：三种角色分离</text>
+  <text x="600" y="78" text-anchor="middle" font-size="15" fill="#5b6b7f">一项可替换能力 = Service Definition + Service Provider + Consumer，各角色可独立演进或替换</text>
+
+  <!-- Provider -->
+  <g>
+    <rect x="60" y="130" width="300" height="150" rx="14" fill="#ffffff" stroke="#d7dee8" stroke-width="1.5"/>
+    <rect x="60" y="130" width="300" height="42" rx="14" fill="#0d9488"/>
+    <rect x="60" y="152" width="300" height="20" fill="#0d9488"/>
+    <text x="210" y="158" text-anchor="middle" font-size="15.5" font-weight="700" fill="#ffffff">Service Provider（提供方）</text>
+    <text x="82" y="205" font-size="15" font-weight="700" fill="#1a2333" font-family="Consolas">dsh-bash-local</text>
+    <text x="82" y="232" font-size="13.5" fill="#5b6b7f">在本地计算机上执行命令</text>
+    <text x="82" y="256" font-size="13.5" fill="#5b6b7f">可独立优化性能与安全性</text>
+  </g>
+
+  <!-- Definition -->
+  <g>
+    <rect x="450" y="130" width="300" height="150" rx="14" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.5"/>
+    <rect x="450" y="130" width="300" height="42" rx="14" fill="#4D6BFE"/>
+    <rect x="450" y="152" width="300" height="20" fill="#4D6BFE"/>
+    <text x="600" y="158" text-anchor="middle" font-size="15.5" font-weight="700" fill="#ffffff">Service Definition（定义）</text>
+    <text x="472" y="205" font-size="15" font-weight="700" fill="#1a2333" font-family="Consolas">dsh-shell</text>
+    <text x="472" y="232" font-size="13.5" fill="#5b6b7f">定义 Cordis 服务接口</text>
+    <text x="472" y="256" font-size="13.5" fill="#5b6b7f">+ 请求 / 结果类型</text>
+  </g>
+
+  <!-- Consumer -->
+  <g>
+    <rect x="840" y="130" width="300" height="150" rx="14" fill="#ffffff" stroke="#d7dee8" stroke-width="1.5"/>
+    <rect x="840" y="130" width="300" height="42" rx="14" fill="#7c3aed"/>
+    <rect x="840" y="152" width="300" height="20" fill="#7c3aed"/>
+    <text x="990" y="158" text-anchor="middle" font-size="15.5" font-weight="700" fill="#ffffff">Consumer（消费方）</text>
+    <text x="862" y="205" font-size="15" font-weight="700" fill="#1a2333" font-family="Consolas">dsh-tool-bash</text>
+    <text x="862" y="232" font-size="13.5" fill="#5b6b7f">将能力公开为模型可调用工具</text>
+    <text x="862" y="256" font-size="13.5" fill="#5b6b7f">可调整能力向模型的呈现方式</text>
+  </g>
+
+  <!-- Arrows -->
+  <line x1="360" y1="200" x2="446" y2="200" stroke="#4D6BFE" stroke-width="2" marker-end="url(#a)"/>
+  <text x="403" y="190" text-anchor="middle" font-size="12" fill="#4D6BFE">实现接口</text>
+  <line x1="840" y1="200" x2="754" y2="200" stroke="#4D6BFE" stroke-width="2" marker-end="url(#a)"/>
+  <text x="797" y="190" text-anchor="middle" font-size="12" fill="#4D6BFE">inject: ['shell']</text>
+
+  <!-- No dependency note -->
+  <text x="600" y="120" text-anchor="middle" font-size="12.5" fill="#94a3b8">Provider 与 Consumer 互不依赖</text>
+
+  <!-- Bottom strip -->
+  <rect x="60" y="310" width="1080" height="92" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="82" y="342" font-size="15" font-weight="700" fill="#1a2333">更换提供方 = 替换 cordis.yml 中的一行</text>
+  <text x="82" y="368" font-size="13.5" fill="#1a2333" font-family="Consolas"># Local execution</text>
+  <text x="82" y="390" font-size="13.5" fill="#1a2333" font-family="Consolas">- name: '@deepseek-ai/dsh-bash-local'   # 换成另一个提供同一服务的包即可</text>
+</svg>

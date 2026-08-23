@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="Noto Sans SC">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <text x="600" y="46" text-anchor="middle" font-size="28" font-weight="700" fill="#1a2333">类型化事件：五种分发模式</text>
+  <text x="600" y="78" text-anchor="middle" font-size="15" fill="#5b6b7f">事件的模式是其公开契约的一部分——决定监听器能否返回值、能否并发、能否彼此短路</text>
+
+  <!-- 5 mode cards -->
+  <g>
+    <rect x="40" y="108" width="212" height="150" rx="12" fill="#ffffff" stroke="#d7dee8" stroke-width="1.5"/>
+    <text x="146" y="138" text-anchor="middle" font-size="18" font-weight="700" fill="#4D6BFE" font-family="Consolas">emit</text>
+    <text x="146" y="164" text-anchor="middle" font-size="13.5" fill="#1a2333">同步广播</text>
+    <text x="146" y="190" text-anchor="middle" font-size="12.5" fill="#5b6b7f">不 await、不收集</text>
+    <text x="146" y="210" text-anchor="middle" font-size="12.5" fill="#5b6b7f">promise 与返回值</text>
+    <text x="146" y="238" text-anchor="middle" font-size="12.5" fill="#94a3b8" font-family="Consolas">ctx.emit(...)</text>
+  </g>
+  <g>
+    <rect x="262" y="108" width="212" height="150" rx="12" fill="#ffffff" stroke="#d7dee8" stroke-width="1.5"/>
+    <text x="368" y="138" text-anchor="middle" font-size="18" font-weight="700" fill="#0d9488" font-family="Consolas">parallel</text>
+    <text x="368" y="164" text-anchor="middle" font-size="13.5" fill="#1a2333">并发扇出</text>
+    <text x="368" y="190" text-anchor="middle" font-size="12.5" fill="#5b6b7f">所有监听器并行运行</text>
+    <text x="368" y="210" text-anchor="middle" font-size="12.5" fill="#5b6b7f">并一同等待完成</text>
+    <text x="368" y="238" text-anchor="middle" font-size="12.5" fill="#94a3b8" font-family="Consolas">await ctx.parallel(...)</text>
+  </g>
+  <g>
+    <rect x="484" y="108" width="212" height="150" rx="12" fill="#ffffff" stroke="#d7dee8" stroke-width="1.5"/>
+    <text x="590" y="138" text-anchor="middle" font-size="18" font-weight="700" fill="#7c3aed" font-family="Consolas">serial</text>
+    <text x="590" y="164" text-anchor="middle" font-size="13.5" fill="#1a2333">按序执行</text>
+    <text x="590" y="190" text-anchor="middle" font-size="12.5" fill="#5b6b7f">首个非空返回值胜出</text>
+    <text x="590" y="210" text-anchor="middle" font-size="12.5" fill="#5b6b7f">并停止后续监听器</text>
+    <text x="590" y="238" text-anchor="middle" font-size="12.5" fill="#94a3b8" font-family="Consolas">await ctx.serial(...)</text>
+  </g>
+  <g>
+    <rect x="706" y="108" width="212" height="150" rx="12" fill="#ffffff" stroke="#d7dee8" stroke-width="1.5"/>
+    <text x="812" y="138" text-anchor="middle" font-size="18" font-weight="700" fill="#d97706" font-family="Consolas">bail</text>
+    <text x="812" y="164" text-anchor="middle" font-size="13.5" fill="#1a2333">同步短路</text>
+    <text x="812" y="190" text-anchor="middle" font-size="12.5" fill="#5b6b7f">serial 的同步版本</text>
+    <text x="812" y="210" text-anchor="middle" font-size="12.5" fill="#5b6b7f">首个非空值胜出</text>
+    <text x="812" y="238" text-anchor="middle" font-size="12.5" fill="#94a3b8" font-family="Consolas">ctx.bail(...)</text>
+  </g>
+  <g>
+    <rect x="928" y="108" width="232" height="150" rx="12" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.5"/>
+    <text x="1044" y="138" text-anchor="middle" font-size="18" font-weight="700" fill="#4D6BFE" font-family="Consolas">waterfall</text>
+    <text x="1044" y="164" text-anchor="middle" font-size="13.5" fill="#1a2333">环绕中间件</text>
+    <text x="1044" y="190" text-anchor="middle" font-size="12.5" fill="#5b6b7f">可转换 next() 返回值</text>
+    <text x="1044" y="210" text-anchor="middle" font-size="12.5" fill="#5b6b7f">或不调用 next() 短路</text>
+    <text x="1044" y="238" text-anchor="middle" font-size="12.5" fill="#94a3b8" font-family="Consolas">ctx.waterfall(...)</text>
+  </g>
+
+  <!-- Waterfall illustration -->
+  <text x="40" y="310" font-size="17" font-weight="700" fill="#1a2333">waterfall：转换 或 短路（否决）</text>
+
+  <g>
+    <rect x="40" y="330" width="240" height="88" rx="12" fill="#ffffff" stroke="#d7dee8" stroke-width="1.5"/>
+    <text x="160" y="360" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1a2333">监听器 1（包装结果）</text>
+    <text x="160" y="384" text-anchor="middle" font-size="12.5" fill="#5b6b7f" font-family="Consolas">return next().toUpperCase()</text>
+    <text x="160" y="405" text-anchor="middle" font-size="12" fill="#94a3b8">调用 next() 继续向下游</text>
+  </g>
+  <line x1="280" y1="374" x2="318" y2="374" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <g>
+    <rect x="322" y="330" width="240" height="88" rx="12" fill="#ffffff" stroke="#d7dee8" stroke-width="1.5"/>
+    <text x="442" y="360" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1a2333">监听器 2（拥有决策时短路）</text>
+    <text x="442" y="384" text-anchor="middle" font-size="12.5" fill="#5b6b7f" font-family="Consolas">if (blocked) return '** blocked **'</text>
+    <text x="442" y="405" text-anchor="middle" font-size="12" fill="#94a3b8">直接返回，不调用 next()</text>
+  </g>
+  <line x1="562" y1="374" x2="600" y2="374" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <g>
+    <rect x="604" y="330" width="240" height="88" rx="12" fill="#f8fafc" stroke="#d7dee8" stroke-width="1.5"/>
+    <text x="724" y="360" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1a2333">next() 默认逻辑</text>
+    <text x="724" y="384" text-anchor="middle" font-size="12.5" fill="#5b6b7f" font-family="Consolas">return 'hello'</text>
+    <text x="724" y="405" text-anchor="middle" font-size="12" fill="#94a3b8">最内层默认行为</text>
+  </g>
+
+  <!-- short circuit annotation -->
+  <path d="M442 418 L442 462" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#r)"/>
+  <text x="452" y="446" font-size="12.5" fill="#dc2626">短路：默认逻辑从未运行</text>
+  <text x="452" y="466" font-size="12.5" fill="#dc2626">仅观察/标注的监听器必须调用 next()</text>
+
+  <!-- result examples -->
+  <rect x="900" y="330" width="260" height="88" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="1030" y="358" text-anchor="middle" font-size="14" font-weight="700" fill="#1a2333">示例输出</text>
+  <text x="920" y="384" font-size="12.5" fill="#1a2333" font-family="Consolas">'hello'        →  'HELLO'</text>
+  <text x="920" y="406" font-size="12.5" fill="#1a2333" font-family="Consolas">'blocked words' → '** BLOCKED **'</text>
+</svg>
