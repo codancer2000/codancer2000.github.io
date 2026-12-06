@@ -41,3 +41,27 @@ collections:
       - label: 正文
         name: body
         widget: markdown
+
+  - name: moments
+    label: 片刻
+    label_singular: 片刻
+    folder: src/content/moments
+    create: true
+    media_folder: public/images/moments
+    public_folder: /images/moments
+    fields:
+      - label: 时间
+        name: date
+        widget: datetime
+        format: YYYY-MM-DD HH:mm
+        default: '{{now}}'
+      - label: 内容
+        name: text
+        widget: text
+        required: false
+      - label: 图片
+        name: images
+        widget: image
+        required: false
+        multiple: true
+        max: 9
