@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+
+backend:
+  name: github
+  repo: codancer2000/Blog
+  branch: main
+  auth_methods: [token]
+
+media_folder: public/images
+public_folder: /images
+
+collections:
+  - name: blog
+    label: 博客
+    label_singular: 博客文章
+    folder: src/content/blog
+    create: true
+    fields:
+      - label: 标题
+        name: title
+        widget: string
+      - label: 日期
+        name: date
+        widget: datetime
+        type: date
+        default: '{{now}}'
+      - label: 摘要
+        name: description
+        widget: text
+        required: false
+      - label: 标签
+        name: tags
+        widget: list
+        required: false
+        default: []
+      - label: 分类
+        name: categories
+        widget: list
+        required: false
+        default: []
+      - label: 正文
+        name: body
+        widget: markdown

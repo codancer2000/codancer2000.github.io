@@ -1,5 +1,5 @@
 // Meng Space 离线缓存 service worker
-const CACHE = 'meng-space-v1';
+const CACHE = 'meng-space-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -18,6 +18,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+
+  // 管理后台不做缓存：登录回调和 config.yml 更新需要始终拿到最新内容
+  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+    e.respondWith(fetch(e.request));
+    return;
+  }
 
   const isStatic =
     url.pathname.startsWith('/_astro/') ||
