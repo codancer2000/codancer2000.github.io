@@ -142,8 +142,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 
 .footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;line-height:1.7}
 .footer b{color:var(--fg)}
-.banner{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;margin:16px 0 0;border:1px solid;background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.banner{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;margin:16px 0 0;border:1px solid;background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
 .banner b{color:var(--warn-text)}
+.banner .err{display:inline-block;margin-top:3px;font-size:11px;color:var(--muted);font-family:var(--font-mono)}
 </style>
 
 <div class="topbar">
@@ -166,7 +167,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 
 <div class="wrap">
   <div class="banner" id="snapBanner" hidden>
-    <span>⚠️</span><span><b>OpenRouter 实时源暂不可达，已回退到本地快照数据（可能略有滞后）。</b>点击右上角 ⟳ 重试。</span>
+    <span>⚠️</span><span><b>实时源暂不可达，当前显示快照数据。</b>后台会自动重试，也可点 ⟳ 手动重试。<br><span class="err" id="snapErr"></span></span>
   </div>
 
   <div class="hero">
@@ -283,41 +284,41 @@ function fetchTimeout(url,ms){const c=new AbortController();const t=setTimeout((
 
 async function refresh(){
   $('#refreshBtn').classList.add('spin');
-  setBadge('加载中…','snap');
   $('#snapBanner').hidden=true;
-  // 1) 实时源 OpenRouter
+  // 第一步：先用快照/缓存秒开，确保任何时候都有数据
+  const cached=store.get('ai.cache');
+  if(cached&&cached.models&&cached.models.length){
+    state={...cached,fromCache:true};setBadge('缓存数据','snap');
+  }else{
+    let ok=false;
+    try{
+      const r=await fetchTimeout('./openrouter-snapshot.json',10000);
+      const j=await r.json();
+      const models=normalize(j.data||[]);
+      if(models.length){ state={source:'snapshot',fetched:Date.now(),models,snapshotDate:j.snapshot_date}; setBadge('快照 · '+(j.snapshot_date||''),'snap'); ok=true; }
+    }catch(e2){}
+    if(!ok){ state={source:'seed',fetched:0,models:SEED}; setBadge('内置示例','snap'); }
+  }
+  render();
+  $('#refreshBtn').classList.remove('spin');
+  // 第二步：后台尝试实时源，成功则无缝替换（不阻塞显示）
   try{
-    const res=await fetchTimeout('https://openrouter.ai/api/v1/models',15000);
+    const res=await fetchTimeout('https://openrouter.ai/api/v1/models',30000);
     const j=await res.json();
     const models=normalize(j.data||[]);
     if(models.length){
       state={source:'openrouter',fetched:Date.now(),models};
       store.set('ai.cache',state);
       setBadge('实时 · OpenRouter','live');
-    }else throw new Error('empty');
-  }catch(e){
-    // 2) 同源快照（部署在站点内，始终可达）
-    let ok=false;
-    try{
-      const res=await fetchTimeout('./openrouter-snapshot.json',15000);
-      const j=await res.json();
-      const models=normalize(j.data||[]);
-      if(models.length){
-        state={source:'snapshot',fetched:Date.now(),models,snapshotDate:j.snapshot_date};
-        setBadge('快照 · '+(j.snapshot_date||''),'snap');
-        ok=true;
-      }
-    }catch(e2){}
-    // 3) 本地缓存 / 内置示例
-    if(!ok){
-      const cache=store.get('ai.cache');
-      if(cache&&cache.models&&cache.models.length){state={...cache,fromCache:true};setBadge('缓存数据','snap');}
-      else{state={source:'seed',fetched:0,models:SEED};setBadge('内置示例','snap');}
+      $('#snapBanner').hidden=true;
+      render();
     }
-    $('#snapBanner').hidden=false;
+  }catch(e){
+    if(state.source!=='openrouter'){
+      $('#snapBanner').hidden=false;
+      $('#snapErr').textContent = '实时源错误：' + (e&&e.name==='AbortError' ? '请求超时（跨境连接慢）' : (e&&e.message ? e.message : '网络不可达'));
+    }
   }
-  render();
-  $('#refreshBtn').classList.remove('spin');
 }
 function setBadge(label,kind){$('#srcLabel').textContent=label;$('#srcBadge').className='badge '+(kind==='live'?'badge-live':'badge-snap');}
 
