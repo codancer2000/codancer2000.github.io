@@ -1,0 +1,404 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGLang 原理解析 · Meng Space</title><meta name="generator" content="Astro v7.4.14"><meta name="description" content="深入剖析 SGLang 的核心技术原理，包括 RadixAttention、Compressed FSM、HiCache 等关键创新，并配有论文风格的插图辅助理解"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="sitemap" href="/sitemap-index.xml"><link rel="stylesheet" href="/_astro/Base.BG1HgGiL.css"><link rel="stylesheet" href="/_astro/_slug_.Cp-YI5mj.css"></head><body><header class="site-header"><div class="container header-inner"><a class="brand" href="/">Meng Space</a><nav class="nav"><a href="/" class="nav-link">Home</a><a href="/blog/" class="nav-link active" aria-current="page">Blog</a><a href="/tools/" class="nav-link">Tools</a><a href="/ndx/" class="nav-link">NDX 仪表盘</a><a href="/about/" class="nav-link">About</a></nav></div></header><main class="container container--wide main"><article><header class="article-header"><h1 class="article-title">SGLang 原理解析</h1><div class="post-meta"><time datetime="2026-07-19T00:00:00.000Z">2026-07-19</time><span> · </span><span>技术 / 系统设计</span></div><div class="tags"><span class="tag">SGLang</span><span class="tag">LLM推理</span><span class="tag">系统设计</span><span class="tag">KV Cache</span><span class="tag">结构化输出</span><span class="tag">深度学习</span></div></header><div class="prose"><p><img src="/images/sglang/logo.png" alt="SGLang"></p>
+<blockquote>
+<p><strong>论文</strong>: <a href="https://proceedings.neurips.cc/paper_files/paper/2024/file/724be4472168f31ba1c9ac630f15dec8-Paper-Conference.pdf">SGLang: Efficient Execution of Structured Language Model Programs</a> (NeurIPS 2024, Most Influential Paper)
+<strong>项目</strong>: <a href="https://github.com/sgl-project/sglang">sgl-project/sglang</a></p>
+</blockquote>
+<hr>
+<h2 id="摘要">摘要</h2>
+<p>随着大语言模型（LLM）在 Agent、RAG、多轮对话等复杂场景的广泛应用，推理服务系统的性能瓶颈日益凸显。传统的 LLM 推理框架往往将前端编程模型与后端执行引擎割裂设计，导致 KV cache 复用率低、结构化输出缓慢、批处理效率不足。SGLang 由 UC Berkeley 的 LMSys 团队提出，通过<strong>前后端协同设计</strong>（co-design），将富有表现力的前端 DSL 与高度优化的后端运行时深度融合，实现了最高 <strong>6.4× 的吞吐量提升</strong>。本文将深入剖析 SGLang 的核心技术原理。</p>
+<hr>
+<h2 id="1-背景llm-推理服务的核心挑战">1. 背景：LLM 推理服务的核心挑战</h2>
+<p>要理解 SGLang 的设计动机，首先需要审视 LLM 推理服务的特性：</p>
+<p><strong>LLM 推理是内存密集型任务。</strong> 每个 token 的生成需要访问模型全部权重和当前序列的 KV cache。KV cache 存储了所有先前 token 的 key-value 投影，随着序列长度线性增长——长对话或大批次可能迅速耗尽 GPU 显存。</p>
+<p><strong>LLM 应用日益复杂。</strong> 现代 LLM 应用远不止「输入 prompt → 获得回答」这么简单。Agent 需要多步推理和工具调用，RAG 系统需要上下文拼接和重排序，Tree-of-Thought 需要分支探索和回溯，多轮对话需要维护长程上下文。这些模式导致大量<strong>前缀共享</strong>——不同请求之间往往存在大量重复的公共前缀（如 system prompt、few-shot 示例、共享上下文）。</p>
+<p><strong>传统系统的前后端割裂。</strong> vLLM、TGI、TensorRT-LLM 等框架主要关注后端的执行效率，而 Guidance、LMQL 等前端 DSL 则专注于表达力。这种割裂导致前端无法将程序的高层语义（如分支、前缀共享）传递给后端，后端也就无法利用这些信息进行针对性优化。</p>
+<p>SGLang 的核心洞察是：<strong>将前端程序结构与后端 KV cache 管理统一起来，实现系统级的协同优化。</strong></p>
+<hr>
+<h2 id="2-系统架构总览">2. 系统架构总览</h2>
+<p><img src="/images/sglang/sglang_architecture.png" alt="SGLang 系统架构"></p>
+<p>SGLang 由两大部分构成：<strong>前端语言（DSL）<strong>和</strong>后端运行时（Runtime）</strong>。</p>
+<h3 id="21-前端语言嵌入-python-的-dsl">2.1 前端语言：嵌入 Python 的 DSL</h3>
+<p>SGLang 前端是一套嵌入 Python 的领域特定语言，通过 <code>@sgl.function</code> 装饰器定义 LLM 程序：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#D73A49">import</span><span style="color:#24292E"> sglang </span><span style="color:#D73A49">as</span><span style="color:#24292E"> sgl</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">@sgl.function</span></span>
+<span class="line"><span style="color:#D73A49">def</span><span style="color:#6F42C1"> multi_turn_agent</span><span style="color:#24292E">(s, question):</span></span>
+<span class="line"><span style="color:#24292E">    s </span><span style="color:#D73A49">+=</span><span style="color:#24292E"> sgl.system(</span><span style="color:#032F62">"You are a helpful assistant with access to tools."</span><span style="color:#24292E">)</span></span>
+<span class="line"><span style="color:#24292E">    s </span><span style="color:#D73A49">+=</span><span style="color:#24292E"> sgl.user(question)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D">    # 第一步：决策是否使用工具</span></span>
+<span class="line"><span style="color:#24292E">    s </span><span style="color:#D73A49">+=</span><span style="color:#24292E"> sgl.gen(</span><span style="color:#032F62">"decision"</span><span style="color:#24292E">, </span><span style="color:#E36209">choices</span><span style="color:#D73A49">=</span><span style="color:#24292E">[</span><span style="color:#032F62">"use_tool"</span><span style="color:#24292E">, </span><span style="color:#032F62">"answer_directly"</span><span style="color:#24292E">])</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">    if</span><span style="color:#24292E"> s[</span><span style="color:#032F62">"decision"</span><span style="color:#24292E">] </span><span style="color:#D73A49">==</span><span style="color:#032F62"> "use_tool"</span><span style="color:#24292E">:</span></span>
+<span class="line"><span style="color:#6A737D">        # 第二步：选择工具并生成参数</span></span>
+<span class="line"><span style="color:#24292E">        s </span><span style="color:#D73A49">+=</span><span style="color:#24292E"> sgl.gen(</span><span style="color:#032F62">"tool_call"</span><span style="color:#24292E">, </span><span style="color:#E36209">regex</span><span style="color:#D73A49">=</span><span style="color:#D73A49">r</span><span style="color:#032F62">'{"tool": "</span><span style="color:#005CC5">\w</span><span style="color:#D73A49">+</span><span style="color:#032F62">", "args": {</span><span style="color:#005CC5">.</span><span style="color:#D73A49">+</span><span style="color:#032F62">}}'</span><span style="color:#24292E">)</span></span>
+<span class="line"><span style="color:#6A737D">        # ... 执行工具调用，将结果拼接回 prompt ...</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D">    # 最终回答</span></span>
+<span class="line"><span style="color:#24292E">    s </span><span style="color:#D73A49">+=</span><span style="color:#24292E"> sgl.gen(</span><span style="color:#032F62">"answer"</span><span style="color:#24292E">, </span><span style="color:#E36209">max_tokens</span><span style="color:#D73A49">=</span><span style="color:#005CC5">512</span><span style="color:#24292E">, </span><span style="color:#E36209">temperature</span><span style="color:#D73A49">=</span><span style="color:#005CC5">0.7</span><span style="color:#24292E">)</span></span></code></pre>
+<p><strong>核心原语：</strong></p>
+<table>
+<thead>
+<tr>
+<th>原语</th>
+<th>语义</th>
+<th>关键特性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gen(name, ...)</code></td>
+<td>生成一段文本</td>
+<td>异步非阻塞，支持 <code>regex</code> 约束</td>
+</tr>
+<tr>
+<td><code>select(choices)</code></td>
+<td>从候选中选择最优</td>
+<td>约束在预定义集合内</td>
+</tr>
+<tr>
+<td><code>fork(n)</code></td>
+<td>并行复制 n 个 prompt 状态</td>
+<td>每个分支独立生成</td>
+</tr>
+<tr>
+<td><code>join()</code></td>
+<td>合并并行分支结果</td>
+<td>支持多数投票等归约策略</td>
+</tr>
+<tr>
+<td><code>s += "..."</code></td>
+<td>追加内容到 prompt</td>
+<td>支持文本、变量引用 <code>s["var"]</code></td>
+</tr>
+<tr>
+<td><code>image() / video()</code></td>
+<td>插入多模态输入</td>
+<td>支持视觉语言模型</td>
+</tr>
+</tbody>
+</table>
+<p><code>gen()</code> 调用的非阻塞性至关重要——它类似于 CUDA kernel launch，提交后立即返回，允许 Python 代码继续执行。这也使得多个 <code>gen()</code> 可以<strong>并发提交到后端</strong>，后端通过连续批处理统一调度。</p>
+<h3 id="22-后端运行时六大核心优化">2.2 后端运行时：六大核心优化</h3>
+<p>后端运行时是 SGLang 的性能引擎，包含以下关键组件：</p>
+<ol>
+<li><strong>RadixAttention</strong> — 基于 Radix Tree 的自动 KV cache 复用（见第 3 节）</li>
+<li><strong>Compressed FSM</strong> — 压缩有限状态机驱动的结构化输出加速（见第 4 节）</li>
+<li><strong>HiCache</strong> — 层次化（GPU/CPU/分布式）KV 缓存系统（见第 5 节）</li>
+<li><strong>PagedAttention</strong> — 分页式 KV cache 内存管理，消除碎片</li>
+<li><strong>Continuous Batching</strong> — 请求完成即时释放 slot，零空闲等待</li>
+<li><strong>Cache-Aware Scheduling</strong> — 基于缓存命中率的智能路由与负载均衡</li>
+</ol>
+<p>前后端通过**中间表示（IR）**桥接：前端程序被编译为 tokenized program IR，后端解析 IR 并执行优化后的推理调度。</p>
+<hr>
+<h2 id="3-radixattention自动-kv-cache-复用">3. RadixAttention：自动 KV Cache 复用</h2>
+<h3 id="31-核心思想">3.1 核心思想</h3>
+<p>RadixAttention 是 SGLang 最核心的创新。其基本思想简洁而优雅：</p>
+<blockquote>
+<p><strong>将 KV cache 组织为一棵 Radix Tree（基数树），自动检测和复用请求间的公共前缀。</strong></p>
+</blockquote>
+<p>传统的 LLM 推理框架在请求完成后丢弃 KV cache。但在 SGLang 的视角下，多个请求往往共享大量前缀。下图展示了四种常见的 KV cache 复用模式：</p>
+<p><img src="/images/sglang/paper_sharing_wide.jpg" alt="KV Cache 共享模式"></p>
+<blockquote>
+<p>四种 KV cache 复用场景：(a) Few-shot learning 共享示例前缀，(b) Self-consistency 共享问题前缀，(c) 多轮对话共享历史，(d) Tree-of-thought 共享搜索路径。蓝框 = 可共享的 prompt 部分，绿框 = 不可共享的 prompt 部分，黄框 = 不可共享的模型输出。**</p>
+</blockquote>
+<p>RadixAttention 无需任何手动标注——前端程序中多次调用 <code>gen()</code>、<code>fork()</code> 等原语时，后端自动维护 Radix Tree 进行<strong>最长前缀匹配</strong>（Longest Prefix Match, LPM）。</p>
+<h3 id="32-radix-tree-的数据结构">3.2 Radix Tree 的数据结构</h3>
+<p>Radix Tree（又称 Patricia Trie）是标准 Trie 的空间优化版本：</p>
+<ul>
+<li><strong>每条边标记的是 token 序列</strong>（而非单个 token），减少树深度</li>
+<li><strong>每个节点对应一段连续 token 的 KV cache</strong>，存储在 GPU 显存的 paged layout 中</li>
+<li>从根到叶子的路径构成一个请求的完整前缀</li>
+<li>共享前缀的请求复用同一组节点，避免重复计算和存储</li>
+</ul>
+<p>树的维护涉及九种动态操作：节点插入、节点分裂（前缀分叉时）、节点合并、叶子 LRU 淘汰等。树结构存储在 CPU 内存中，维护开销极低；KV cache 数据存储在 GPU 显存中。</p>
+<p><img src="/images/sglang/paper_radix_attn.jpg" alt="Radix Tree 动态演化"></p>
+<blockquote>
+<p>Radix Tree 在九个时间步内的动态演化过程。🟢 绿色 = 新添加节点，🔵 蓝色 = 缓存命中/访问节点，🔴 橙色 = LRU 淘汰节点。步骤包括：(1) 空树 → (2) 首个请求 → (3) 同一会话新轮次 (命中) → (4) 新会话 (节点分裂) → (5) LRU 淘汰 → (6) Few-shot 请求 → (7) 批量请求 (分裂共享) → (8)-(9) 自一致性采样与淘汰。</p>
+</blockquote>
+<h3 id="33-淘汰策略与调度">3.3 淘汰策略与调度</h3>
+<p>GPU 显存有限，RadixAttention 采用 <strong>LRU（最近最少使用）叶节点优先淘汰</strong>策略，递归删除叶子节点。配合<strong>缓存感知调度策略</strong>进一步提升命中率：</p>
+<ul>
+<li><strong>LPM 调度器</strong>：在每个调度步骤贪心地选择最长前缀匹配的请求</li>
+<li><strong>离线场景</strong>：已知所有请求时，LPM 可证明最优（能最大化总缓存命中次数）</li>
+<li><strong>在线场景</strong>：2025 年的理论分析证明，带 TTFT 约束的在线调度是 NP-hard，进而提出 <strong>k-LPM 算法</strong>在缓存复用与公平性之间取得平衡</li>
+</ul>
+<h3 id="34-与前端的协同">3.4 与前端的协同</h3>
+<p>RadixAttention 的强大之处在于它与前端 DSL 的无缝协同：</p>
+<ul>
+<li><code>fork(n)</code> 创建 n 个并行分支 → 所有分支共享 fork 点之前的 KV cache</li>
+<li><code>select(choices)</code> 后的分支 → 共享选择点之前的上下文</li>
+<li>连续多个 <code>gen()</code> 调用 → 前一个 gen 的输出成为后续 gen 的前缀</li>
+</ul>
+<p>这些模式在 Agent、RAG、多轮对话中极其常见。RadixAttention 将前端的高层语义自动转化为 KV cache 复用，对用户完全透明。</p>
+<hr>
+<h2 id="4-compressed-fsm结构化输出加速">4. Compressed FSM：结构化输出加速</h2>
+<h3 id="41-问题llm-如何输出合法的-json">4.1 问题：LLM 如何输出「合法的 JSON」？</h3>
+<p>假设你让 LLM 输出一份 JSON：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="json"><code><span class="line"><span style="color:#24292E">{</span><span style="color:#005CC5">"name"</span><span style="color:#24292E">: </span><span style="color:#032F62">"Alice"</span><span style="color:#24292E">, </span><span style="color:#005CC5">"age"</span><span style="color:#24292E">: </span><span style="color:#005CC5">30</span><span style="color:#24292E">}</span></span></code></pre>
+<p>在普通的自由生成模式下，模型可能输出任何东西——缺引号、多逗号、括号不闭合……那么，<strong>如何保证输出一定合法？</strong></p>
+<p>答案是一个简单但强大的想法：<strong>用一个有限状态机（FSM）跟踪当前处于 JSON 结构的哪个位置，每一步只允许模型选择「在这个位置上有意义的 token」</strong>，把非法的全部屏蔽掉。</p>
+<h3 id="42-基础机制fsm-驱动的-token-mask">4.2 基础机制：FSM 驱动的 Token Mask</h3>
+<p>整个过程分三步，一一拆解。</p>
+<p><strong>第一步：从 JSON Schema 到 FSM。</strong></p>
+<p>给定目标结构（比如 <code>{"type": "object", "properties": {"name": {"type": "string"}, "age": {"type": "integer"}}}</code>），首先将其展开为正则表达式，再编译为一个字符级有限状态机。FSM 的每个状态对应 JSON 结构中的一个「位置」，状态之间的转移边标记了在该位置允许的字符。</p>
+<p><img src="/images/sglang/paper_fsm_json_schema.png" alt="JSON Schema → Regex → FSM"></p>
+<p><strong>第二步：在每一步解码时，用 FSM 计算合法 token 集合，遮住非法的。</strong></p>
+<p>核心伪代码非常直观——它就比普通的自回归解码多了一个 mask 步骤：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#D73A49">def</span><span style="color:#6F42C1"> constrained_decode</span><span style="color:#24292E">(prompt, fsm):</span></span>
+<span class="line"><span style="color:#24292E">    tokens </span><span style="color:#D73A49">=</span><span style="color:#24292E"> tokenize(prompt)</span></span>
+<span class="line"><span style="color:#24292E">    state </span><span style="color:#D73A49">=</span><span style="color:#24292E"> fsm.start_state</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">    while</span><span style="color:#24292E"> state </span><span style="color:#D73A49">!=</span><span style="color:#24292E"> fsm.accept_state:</span></span>
+<span class="line"><span style="color:#24292E">        logits </span><span style="color:#D73A49">=</span><span style="color:#24292E"> model.forward(tokens)          </span><span style="color:#6A737D"># (A) GPU 前向传播，得到 logits</span></span>
+<span class="line"><span style="color:#24292E">        mask </span><span style="color:#D73A49">=</span><span style="color:#24292E"> fsm.allowed_tokens(state)         </span><span style="color:#6A737D"># (B) 查询 FSM：当前状态允许哪些 token</span></span>
+<span class="line"><span style="color:#24292E">        logits[</span><span style="color:#D73A49">~</span><span style="color:#24292E">mask] </span><span style="color:#D73A49">=</span><span style="color:#D73A49"> -</span><span style="color:#24292E">inf                     </span><span style="color:#6A737D"># (C) 非法 token 概率清零</span></span>
+<span class="line"><span style="color:#24292E">        next_token </span><span style="color:#D73A49">=</span><span style="color:#24292E"> sample(logits)              </span><span style="color:#6A737D"># (D) 在合法集合内正常采样</span></span>
+<span class="line"><span style="color:#24292E">        tokens.append(next_token)</span></span>
+<span class="line"><span style="color:#24292E">        state </span><span style="color:#D73A49">=</span><span style="color:#24292E"> fsm.transition(state, next_token)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">    return</span><span style="color:#24292E"> detokenize(tokens)</span></span></code></pre>
+<p>以生成 <code>{"name": "Alice"}</code> 为例，一步步看发生了什么：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>当前 FSM 状态</th>
+<th>合法 token 集合</th>
+<th>非法（被 mask 的）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>对象开始</td>
+<td><code>{</code></td>
+<td>其他所有 32000 个 token</td>
+</tr>
+<tr>
+<td>2</td>
+<td>key 开始</td>
+<td><code>"</code></td>
+<td>其他所有</td>
+</tr>
+<tr>
+<td>3</td>
+<td>key 内容</td>
+<td><code>n</code>, <code>a</code>, <code>m</code>, <code>e</code> 等</td>
+<td><code>{</code>, <code>}</code>, <code>:</code>, 数字…</td>
+</tr>
+<tr>
+<td>4</td>
+<td>key 结束</td>
+<td><code>"</code></td>
+<td>其他所有</td>
+</tr>
+<tr>
+<td>5</td>
+<td>冒号</td>
+<td><code>:</code></td>
+<td>其他所有</td>
+</tr>
+<tr>
+<td>6</td>
+<td>value 开始</td>
+<td><code>"</code></td>
+<td>其他所有</td>
+</tr>
+<tr>
+<td>7</td>
+<td>value 内容</td>
+<td><code>A</code>, <code>B</code>, <code>C</code>… <strong>全部字母都合法</strong></td>
+<td><code>{</code>, <code>}</code>, <code>"</code></td>
+</tr>
+</tbody>
+</table>
+<p>注意第 7 步——此时模型可以选择任意字母，FSM 不做限制。<strong>FSM 的职责是保证结构合法（引号配对、逗号位置、括号闭合），内容选什么完全由模型决定。</strong></p>
+<p><strong>第三步（关键）：FSM 的许多路径是「确定性的」——只有一个合法 token。</strong></p>
+<p>回头看上面的表格，步骤 1、2、4、5、6 都只有一个合法选择。这意味着：即使跑完整 GPU 推理，logits 采样也只能选那唯一的一个 token。GPU 计算完全被浪费了。</p>
+<p><strong>SGLang 的核心创新就在这里。</strong></p>
+<h3 id="43-sglang-的优化压缩--跳跃">4.3 SGLang 的优化：压缩 + 跳跃</h3>
+<p><strong>压缩</strong>：在上面的 FSM 中，步骤 1→2→(key)→4→5→6 构成了一条<strong>确定性链</strong>——每个状态只有一条出边。SGLang 把这些连续的单选转移折叠成一条「压缩边」，标签不是单个字符，而是整个字符串片段 <code>{"name":"</code>。</p>
+<p><img src="/images/sglang/paper_fsm_method1.png" alt="FSM 压缩对比"></p>
+<blockquote>
+<p>左边是压缩前的字符级 FSM，每个字符各一个状态；右边是压缩后的 FSM，确定性路径被合并成一条粗边。</p>
+</blockquote>
+<p><strong>跳跃（Jump-Forward Decoding）</strong>：运行时，当解码器走到压缩边上，它<strong>完全跳过 GPU</strong>——直接把压缩边的文本 tokenize 后追加到 KV cache，FSM 状态指针一步跳到压缩边终点。</p>
+<p><img src="/images/sglang/paper_fsm_method2.png" alt="Jump-Forward 解码"></p>
+<blockquote>
+<p>压缩边上的 tokens 直接追加，无需 GPU 推理；仅在分支点（有多个合法选择的地方）才走 GPU + mask 流程。</p>
+</blockquote>
+<p>用一句话概括两者的关系：</p>
+<blockquote>
+<p><strong>Mask 解决「正确性」问题（保证 JSON 合法），压缩解决「效率」问题（确定性路径不跑 GPU）。</strong></p>
+</blockquote>
+<p>这也就是为什么 SGLang 能做到「约束解码比无约束解码更快」——无约束解码每个 token 都要跑 GPU；而约束解码中，JSON 的引号、冒号、括号、逗号这些「骨架 token」全被跳过了，实际跑 GPU 的 token 数反而更少。</p>
+<h3 id="44-性能表现">4.4 性能表现</h3>
+<p><img src="/images/sglang/paper_fsm_compare.png" alt="FSM 性能对比"></p>
+<p>与 Outlines + vLLM 和 Guidance + llama.cpp 等仅做 mask 不做压缩的基线相比，Compressed FSM 延迟降低最高 2×，吞吐量提升最高 2.5×。SGLang 支持多种接口——Engine API（<code>regex=</code> 参数）、OpenAI-compatible API（<code>response_format</code>）、以及 XGrammar 后端的进一步加速。</p>
+<hr>
+<h2 id="5-hicache层次化-kv-缓存">5. HiCache：层次化 KV 缓存</h2>
+<h3 id="51-设计动机">5.1 设计动机</h3>
+<p><img src="/images/sglang/hicache_architecture.png" alt="HiCache 架构"></p>
+<p>RadixAttention 利用 GPU 空闲显存作为 KV cache 的 L1 缓存。但在实际部署中，GPU 显存容量有限（H200 约 80 GB），而跨请求的 KV cache 总量可能远超显存容量。HiCache（Hierarchical KV Cache）将缓存扩展到三级层次——灵感来自现代 CPU 的 L1/L2/L3 缓存体系：</p>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>位置</th>
+<th>容量</th>
+<th>延迟</th>
+<th>作用域</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L1</strong></td>
+<td>GPU 显存 (HBM)</td>
+<td>~80 GB</td>
+<td>&#x3C;1 μs</td>
+<td>单实例私有</td>
+</tr>
+<tr>
+<td><strong>L2</strong></td>
+<td>主机内存 (CPU DRAM)</td>
+<td>~1 TB</td>
+<td>~10 μs</td>
+<td>单实例私有</td>
+</tr>
+<tr>
+<td><strong>L3</strong></td>
+<td>分布式存储</td>
+<td>近乎无限</td>
+<td>ms 级</td>
+<td>集群全局共享</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-三阶段工作流">5.2 三阶段工作流</h3>
+<p><strong>Phase 1: Local Match（本地匹配）</strong> — 遍历 HiRadixTree 从根节点做最长前缀匹配，找到在 L1/L2 中已缓存的 KV 数据。仅涉及树遍历，无数据拷贝，极其快速。</p>
+<p><strong>Phase 2: Prefetch from L3（远程预取）</strong> — 对于本地未命中的 tokens，查询 L3 分布式存储后端。三种策略：<code>best_effort</code>（不等待）、<code>wait_complete</code>（等全部预取完成）、<code>timeout</code>（超时平衡）。</p>
+<p><strong>Phase 3: Write-back（写回）</strong> — 将频繁访问的 KV cache 沿 L1→L2→L3 逐级沉降：<code>write_through</code>（实时写回所有层级）、<code>write_through_selective</code>（仅热数据）、<code>write_back</code>（淘汰时批量写回）。</p>
+<hr>
+<h2 id="6-pagedattention--连续批处理--缓存感知调度">6. PagedAttention + 连续批处理 + 缓存感知调度</h2>
+<p>第 3 节讲了「怎么复用 KV cache」，第 5 节讲了「KV cache 放不下怎么办」。但还有一个更基础的问题没有回答：<strong>KV cache 在 GPU 显存里到底是怎么存的，又是怎么分配和释放的？</strong></p>
+<p>这一节从内存管理讲起，串起 PagedAttention → 连续批处理 → 缓存感知调度三条优化。</p>
+<h3 id="61-先搞清楚问题kv-cache-的内存困境">6.1 先搞清楚问题：KV Cache 的内存困境</h3>
+<p>回顾一下：每生成一个 token，attention 层需要当前序列所有前缀 token 的 Key 和 Value 向量。如果每次都重新计算，复杂度是 O(n²)。KV cache 的思路是把计算过的 K、V 存下来，每个新 token 只需要计算自己那行。</p>
+<p>但 KV cache 占用的显存非常可观。以 Llama-70B 为例<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>：</p>
+<ul>
+<li>每个 token 的 KV cache ≈ 2 × 80 层 × 8 个 KV head × 128 维 × 2 bytes (FP16) ≈ <strong>2.5 MB / token</strong></li>
+<li>一个 4096 token 的请求 → <strong>~10 GB</strong></li>
+<li>并行处理 8 个这样的请求 → <strong>~80 GB</strong>（一张 H200 刚好用完）</li>
+</ul>
+<p><strong>核心矛盾：每个请求的长度不同，且事先不知道最终长度</strong>（因为 LLM 是逐 token 生成的，你不知道模型什么时候输出 EOS）。</p>
+<h3 id="62-pagedattention给-kv-cache-引入虚拟内存">6.2 PagedAttention：给 KV Cache 引入「虚拟内存」</h3>
+<p>朴素方案会给每个请求预留一段<strong>连续的</strong>显存空间，大小等于 <code>max_seq_len</code>。问题很明显：</p>
+<ul>
+<li>短请求用不完预留空间 → <strong>内部碎片</strong></li>
+<li>请求长度超过预留 → <strong>无法扩展</strong></li>
+<li>不同请求之间无法共享同一段 KV cache（即使前缀完全相同） → <strong>重复存储</strong></li>
+</ul>
+<p>PagedAttention（来自 vLLM，SGLang 同样采用<sup><a href="#user-content-fn-2" id="user-content-fnref-2" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup>）的思路是照搬操作系统的虚拟内存：</p>
+<blockquote>
+<p><strong>把 KV cache 从「连续分配」改成「按页分配」。</strong></p>
+</blockquote>
+<p>在 PagedAttention 的世界里：</p>
+<ul>
+<li><strong>页（Page / Block）</strong> = 一段固定大小的 KV cache 单元，比如每页存 16 个 token 的 K、V</li>
+<li><strong>逻辑地址</strong> = 某个请求的第 i 页（按序列顺序编号）</li>
+<li><strong>物理地址</strong> = 这页实际存在 GPU 显存的哪个位置</li>
+<li><strong>页表</strong> = 一个映射表，记录每个逻辑页对应的物理页</li>
+</ul>
+<p><strong>三个关键收益：</strong></p>
+<p><strong>其一，零内部碎片。</strong> 请求需要多少页就分配多少页，不够了就再分配新页（动态增长），用不着的空间不浪费。</p>
+<p><strong>其二，内存共享。</strong> 这是与 RadixAttention 配合最关键的一点——两个请求共享同一段前缀时，它们只需把页表条目指向同一组物理页。KV 数据只有一份，页表各自维护一份。Radix Tree 的每个节点对应的就是一组这样的物理页。</p>
+<p><strong>其三，灵活的淘汰与回收。</strong> 淘汰一个 Radix Tree 节点就是释放一组物理页，LRU 只需操作叶子对应的页。</p>
+<h3 id="63-连续批处理请求来了就走走了就腾位置">6.3 连续批处理：请求来了就走，走了就腾位置</h3>
+<p>有了 PagedAttention 的按页管理，调度器就获得了极大的灵活性。</p>
+<p><strong>静态批处理的问题</strong>：传统做法是把 N 个请求打包成一个 batch，一起跑 GPU 前向传播。但 batch 必须等<strong>所有请求</strong>都生成完毕才能解散。如果 Req A 需要 50 个 token、Req B 需要 500 个 token，Req A 在生成第 51 个 token 时就无所事事了——GPU 等着 B 的 slot 却不能再接新请求。</p>
+<p><strong>连续批处理（Continuous Batching）</strong> 不建「固定 batch」：</p>
+<blockquote>
+<p><strong>把 GPU 当成一个流水线，每个 step 都有若干个活跃请求同时在跑。任何一个请求生成完毕（遇到 EOS 或达到 max_tokens），立即释放它占用的物理页，同一时刻新请求就可以插进来。</strong></p>
+</blockquote>
+<p><img src="/images/sglang/batching_paged.png" alt="静态 vs 连续批处理 + PagedAttention"></p>
+<blockquote>
+<p>上半部分：静态批处理 vs 连续批处理的对比。静态批处理中，短请求（A、C）完成后必须等待长请求（B），产生大量空闲时间。连续批处理中，C 完成即释放 slot、D 进入；A 完成即释放、E 进入——每个 step GPU 都满载。下半部分：PagedAttention 分页内存模型，逻辑页通过页表映射到物理页，A 和 B 共享前缀的物理页只有一份。</p>
+</blockquote>
+<p>连续批处理与 PagedAttention 天然配套：PagedAttention 让分配和释放变得轻量（就是更新页表），连续批处理则利用这种轻量性在每一步动态调整活跃请求集合。</p>
+<h3 id="64-缓存感知调度把请求路由到认识它的worker">6.4 缓存感知调度：把请求路由到「认识它的」Worker</h3>
+<p>最后一步优化发生在多 Worker 部署场景。假设你有 4 个 GPU 各自跑一个推理实例，每个实例有自己的 Radix Tree 和 KV cache 副本。</p>
+<p>当一个新请求到来时，路由器要决定发给哪个 Worker。最简单的策略是轮询（round-robin），但这会打散缓存：同一个 system prompt 的请求被分散到 4 个 Worker，每个 Worker 都要独立计算一份 KV cache，无法复用。</p>
+<p><strong>缓存感知路由（Cache-Aware Router）</strong> 的做法是：</p>
+<blockquote>
+<p><strong>对每个 incoming request，在所有 Worker 的 Radix Tree 中做一次最长前缀匹配（LPM），将请求路由到匹配长度最大的那个 Worker。</strong></p>
+</blockquote>
+<p>这意味着：同一个用户的多轮对话会始终落入同一个 Worker（共享整个对话历史的 KV cache），来自同一个 system prompt 的请求倾向于聚集在少数 Worker 上（共享 prompt 的 KV cache）。</p>
+<p><strong>k-LPM 算法</strong>：纯粹的 LPM 贪心可能导致负载倾斜——某个 Worker 缓存命中率高、不停地接收请求，而冷 Worker 空闲。k-LPM 维护 k 个候选 Worker（前缀匹配长度前 k 名），在其中综合考虑缓存命中率和当前负载做选择，在命中率与公平性之间取得平衡。</p>
+<h3 id="65-一张图串起三条优化">6.5 一张图串起三条优化</h3>
+<p>三条优化的关系可以这样理解：</p>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>解决的问题</th>
+<th>类比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PagedAttention</strong></td>
+<td>KV cache 怎么存（内存管理）</td>
+<td>操作系统的虚拟内存 / 分页</td>
+</tr>
+<tr>
+<td><strong>Continuous Batching</strong></td>
+<td>GPU 利用率怎么最大化（调度粒度）</td>
+<td>操作系统的抢占式多任务</td>
+</tr>
+<tr>
+<td><strong>Cache-Aware Scheduling</strong></td>
+<td>请求发给谁（多 Worker 路由）</td>
+<td>CDN 的智能 DNS / 就近路由</td>
+</tr>
+</tbody>
+</table>
+<p>三者叠加的效果：<strong>显存用满（无碎片）× GPU 跑满（无空闲 slot）× 缓存命中率高（无重复计算）。</strong></p>
+<hr>
+<h2 id="7-性能评估">7. 性能评估</h2>
+<h3 id="71-吞吐量">7.1 吞吐量</h3>
+<p>在 MMLU、HellaSwag、ReAct Agent、Tree-of-Thought、JSON 解码、多轮对话、RAG 等多样化工作负载上，SGLang 相比 vLLM 和 Guidance 实现了显著吞吐量提升，整体最高可达 <strong>6.4×</strong>。</p>
+<p><img src="/images/sglang/paper_llama_7b.jpg" alt="Llama 7B 性能对比"></p>
+<blockquote>
+<p><strong>图源: LMSYS Blog 2024-01-17 — Llama 7B 上各工作负载的吞吐量对比。SGLang (蓝色) 在所有场景中均优于 vLLM (橙色) 和 Guidance (灰色)。</strong></p>
+</blockquote>
+<p><img src="/images/sglang/paper_mixtral_8x7b.jpg" alt="Mixtral 8x7B 性能对比"></p>
+<blockquote>
+<p><strong>Mixtral 8x7B 上的性能评估，展示了 SGLang 对 MoE 模型的良好支持。</strong></p>
+</blockquote>
+<p>SGLang 在 Tree-of-Thought 等高度分支的工作负载上提升最为显著（RadixAttention 的前缀复用优势最大化），在 JSON 解码等结构化场景中 Compressed FSM 带来额外加速，而多轮对话和 RAG 等常见场景中也能稳定获得数倍提升。</p>
+<hr>
+<h2 id="9-总结与展望">9. 总结与展望</h2>
+<p>SGLang 代表了 LLM 推理服务系统的最新范式——通过前后端协同设计，将程序语义转化为系统优化机会。RadixAttention 实现自动 KV cache 复用，Compressed FSM 加速结构化输出，HiCache 扩展缓存容量边界，连续批处理与缓存感知调度则确保了端到端的高吞吐与低延迟。</p>
+<p>SGLang 已成为开源社区最活跃的 LLM 推理项目之一，理解 SGLang 的设计原理，不仅能帮助我们更好地部署和优化 LLM 应用，也为设计和实现下一代推理系统提供了宝贵的参考。</p>
+<hr>
+<h2 id="参考资料">参考资料</h2>
+<ol>
+<li><a href="https://proceedings.neurips.cc/paper_files/paper/2024/file/724be4472168f31ba1c9ac630f15dec8-Paper-Conference.pdf">SGLang: Efficient Execution of Structured Language Model Programs</a> — Lianmin Zheng et al., NeurIPS 2024</li>
+<li><a href="https://lmsys.org/blog/2024-01-17-sglang/">Fast and Expressive LLM Inference with RadixAttention and SGLang</a> — LMSys Blog, Jan 2024</li>
+<li><a href="https://lmsys.org/blog/2024-02-05-compressed-fsm/">Fast JSON Decoding for Local LLMs with Compressed Finite State Machine</a> — LMSys Blog, Feb 2024</li>
+<li><a href="https://github.com/sgl-project/sglang">SGLang GitHub Repository</a></li>
+<li><a href="https://docs.sglang.io/">SGLang Documentation</a></li>
+<li><a href="https://docs.sglang.io/docs/advanced_features/hicache_design">HiCache System Design and Optimization</a></li>
+<li><a href="https://deepwiki.com/sgl-project/sglang">SGLang NeurIPS 2024 论文解读</a></li>
+</ol>
+<section data-footnotes="" class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>实际计算需考虑 GQA/MQA 的 head 数缩减，此处为示意。 <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+<li id="user-content-fn-2">
+<p>SGLang 内部实现了自己的 PagedAttention 变体，配合 RadixAttention 的 Radix Tree 使用。 <a href="#user-content-fnref-2" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section></div></article></main><footer class="site-footer"><div class="container footer-inner"><span>© 2026 Codancer</span><a href="https://github.com/codancer2000" target="_blank" rel="noopener">GitHub</a></div></footer></body></html>

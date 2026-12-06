@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Two Approaches to Fast Bytecode Frontend for Static Analysis · Meng Space</title><meta name="generator" content="Astro v7.4.14"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="sitemap" href="/sitemap-index.xml"><link rel="stylesheet" href="/_astro/Base.BG1HgGiL.css"><link rel="stylesheet" href="/_astro/_slug_.Cp-YI5mj.css"></head><body><header class="site-header"><div class="container header-inner"><a class="brand" href="/">Meng Space</a><nav class="nav"><a href="/" class="nav-link">Home</a><a href="/blog/" class="nav-link active" aria-current="page">Blog</a><a href="/tools/" class="nav-link">Tools</a><a href="/ndx/" class="nav-link">NDX 仪表盘</a><a href="/about/" class="nav-link">About</a></nav></div></header><main class="container container--wide main"><article><header class="article-header"><h1 class="article-title">Two Approaches to Fast Bytecode Frontend for Static Analysis</h1><div class="post-meta"><time datetime="2026-03-01T00:00:00.000Z">2026-03-01</time><span> · </span><span>论文阅读 / 静态分析</span></div><div class="tags"><span class="tag">静态分析</span><span class="tag">Tai-e</span><span class="tag">Bytecode</span><span class="tag">OOPSLA</span><span class="tag">编译器</span></div></header><div class="prose"><p><em>OOPSLA 2025</em></p>
+<p>之前在公司项目里使用了Tai-e用来分析Java程序的Call Graph，但是之前Tai-e的前端依赖Soot将字节码转换为IR然后进行分析。本文介绍了Tai-e自己重新实现的新前端，摆脱了对Soot的依赖，并且性能有了大幅提升。</p>
+<h2 id="一背景">一、背景</h2>
+<h3 id="1-1-为什么针对java的静态分析需要以字节码作为输入">1-1. 为什么针对Java的静态分析需要以字节码作为输入？</h3>
+<p>对于Java静态分析工具，相对于分析源代码，分析字节码有以下优势：</p>
+<ul>
+<li>字节码是目标代码，Java程序要想执行都必须先编译成为字节码</li>
+<li>相对于快速迭代的Java源代码语法特性，字节码的特性更加稳定不易变，可以大幅降低对于静态分析工具的维护成本</li>
+<li>可以同时对Java程序所依赖的库进行分析，而源代码分析做不到</li>
+<li>也支持分析其他的基于JVM的语言，如SCALA和Kotlin</li>
+</ul>
+<h3 id="1-2-分析字节码为什么需要将字节码转换为3地址码3-address-code">1-2. 分析字节码为什么需要将字节码转换为3地址码（3-address code）</h3>
+<p><img src="/images/tai-e-front/1.png" alt="源代码" style="zoom: 80%;"> <img src="/images/tai-e-front/2.png" alt="字节码" style="zoom:80%;"> <img src="/images/tai-e-front/3.png" alt="字节码" style="zoom:80%;"></p>
+<p>上图给出了一个简单的Java程序以及对应的字节码和转换后的三地址码，对于a = a + 1这条语句，字节码由四条指令完成</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>iload #1</span></span>
+<span class="line"><span>iconst 1</span></span>
+<span class="line"><span>iadd</span></span>
+<span class="line"><span>istore #1</span></span></code></pre>
+<p>而对于三地址码则是</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>a = a + 1</span></span></code></pre>
+<p>这就意味着在数据流分析中如果直接对字节码分析需要记录更多的指令信息，由于Java字节码是基于栈的指令集，对于源代码直观的运算/表达式在栈中可能是非常复杂的操作序列，这对数据流分析是不利的，这也是为什么Java静态分析工具需要将字节码翻译成为对于静态分析算法更加直观的三地址码。</p>
+<h3 id="1-3-将字节码翻译成3-ac的挑战">1-3. 将字节码翻译成3-ac的挑战</h3>
+<p>将字节码翻译成3-ac主要面临两个挑战</p>
+<ul>
+<li>如何将复杂的栈运算翻译成为对应的3-ac的运算</li>
+<li>字节码中存在重复定义的slot，字节码经常复用同一个slot作为不同的变量，比如例子中的slot #2既是do while基本快中的变量b，也是外面的变量b，如果静态分析算法不能理清楚slot的对应的变量关系而是将其作为一个变量就会大幅降低静态分析算法的精度（尤其是依赖语句执行顺寻的流敏感算法）。</li>
+</ul>
+<h1 id="二3ac生成方法优化一">二、3AC生成方法（优化一）</h1>
+<h2 id="2-1-动机">2-1. 动机</h2>
+<p>将字节码翻译成为3-ac的关键在于<strong>理清楚字节码中的Def-Use关系</strong>，也即一个变量被定义后在哪里被使用了,本文的方法发现在字节码中的def-use可以分为两类</p>
+<ul>
+<li><em>Stack Def-Use</em>：当字节码中的指令<em>i1</em>通过堆栈操作产生一个值（def）然后被指令<em>i2</em>使用（use）</li>
+<li><em>Local Def-Use</em>：当字节码中的指令<em>i1</em>通过store命令将值存放到slot中（def）然后被指令<em>i2</em>通过load命令从该slot中读取（use）</li>
+</ul>
+<p>上述两类的Def-Use有各自的特点：</p>
+<p>Stack Def-Use往往是def &#x3C; use的（定义变量的位置在使用变量位置的前面）且一般不会跨基本块</p>
+<p>Local Def-Use往往是use &#x3C; def的（使用变量的位置在定义变量位置的前面）且往往是跨基本块的（比如例子中给出的第六行的字节码istore #1和第三行的iload #1）</p>
+<p>考虑上述两种Def-Use关系的特点，这两种可以分开各自处理。</p>
+<h2 id="2-2-soot--wala的不足">2-2. Soot &#x26; Wala的不足</h2>
+<ul>
+<li>
+<p>Soot通过分析全局的def-use关系来构建ssa形式的3-ac，为了解决重复slot定义的问题，soot单独设置了一个split paas来分离共享同一个slot的变量</p>
+<p>然而这个问题只存在于Local Def-Use中，无需考虑Stack Def-Use，因此Soot对于全局指令的分析带来了不必要的开销。</p>
+</li>
+<li>
+<p>Wala通过抽象解释（abstract interpretation）来生成3-ac，也即将栈的操作抽象成为对于的状态转换函数，然后迭代直到到达分析的不动点，还是以上述例子来说明WALA的工作流程：WALA先遍历1-11行的指令，到达第11行之后需要继续访问11行指令的其中一个后继指令，如果继续访问第3行的指令，那么3-11行的所有指令必须全部被重复访问计算，这种重复的访问会带来潜在的性能开销。</p>
+</li>
+</ul>
+<h2 id="2-3-模式感知的三地址码生成">2-3. 模式感知的三地址码生成</h2>
+<p>本文将字节码翻译到3ac的过程拆分成为两个步骤</p>
+<ul>
+<li>
+<p>BC-SSA：通过分析Local Def-Use，将字节码“预处理”成为SSA形式，也即对于每次的store操作建立对应的不同版本的变量，然后通过插入Phi函数来表示有多个版本情况时候的变量定义，这一部分并未在文章中详细介绍，使用了《A Simple, Fast Dominance Algorithm》计算CFG中计算支配关系的算法用来处理Phi函数。</p>
+</li>
+<li>
+<p>BC-3AC：将BC-SSA输出的字节码生成为三地址码，这里是通过抽象解释完成的，论文对这部分做了重点介绍。</p>
+</li>
+</ul>
+<h3 id="2-3-1-基于抽象解释的三地址码生成">2-3-1. 基于抽象解释的三地址码生成</h3>
+<p>抽象解释的核心逻辑是在不运行程序的情况下对程序的状态进行建模，然后设计出针对每条字节码指令执行时所带来的状态转换，下面给出了抽象解释算法的符号定义。</p>
+<p><img src="/images/tai-e-front/5.png" alt="image-20251101205004754"></p>
+<p>全局的State由JVM栈状态和Slot变量构成，分别是一个列表和一个映射集合，对于每条指令都会根据指令的语义进行对应的状态转换从而生成新的状态，GEN则是根据指令以及当前的状态生成对应的3ac，下面是文章中给出的几个指令转换以及生成3ac的例子。</p>
+<img src="/images/tai-e-front/6.png" alt="image-20251101205004754" style="zoom:80%;">
+<img src="/images/tai-e-front/7.png" alt="image-20251101205004754" style="zoom:80%;">
+<img src="/images/tai-e-front/8.png" alt="image-20251101205004754" style="zoom:80%;">
+<p>对于CFG来说，不同的执行路径会产生不同的状态，当处理完某个CFG Node所有前驱节点的状态后，需要对这些状态进行JOIN操作，论文定义了两种JOIN操作分别对栈和Slot进行Join。</p>
+<img src="/images/tai-e-front/9.png" alt="image-20251101205004754" style="zoom:80%;">
+<img src="/images/tai-e-front/10.png" alt="image-20251101205004754" style="zoom:80%;">
+<h3 id="2-3-2-一次pass完成抽象解释">2-3-2. 一次pass完成抽象解释</h3>
+<p>WALA在进行抽象解释的时候需要不断迭代状态转移直到所有状态不再改变（也即到达不动点），本文的方案仅需要对CFG的每个节点遍历一次即可完成抽象解释。由于之前已经生成了SSA，所以对于Local变量不会被重复定义，避免了重复迭代的情况。</p>
+<p>而对于栈状态的迭代只需要避免重复遍历循环头节点即可，一个循环头节点存在多个前驱节点（一个来自循环外，一个或多个是循环内跳转回边）</p>
+<p>。对于这种循环头的节点，文章的做法是不等待迭代，直接为输入栈的每个位置生成一个新的变量，假设栈的高度是h，则他就会创建一个新的栈</p>
+<p>[Vh, Vh-1, …, V1]并为每个变量生成Phi函数，这其实是一种保守的假设。但是文章指出在实践中大多数循环头的入口栈大多数都是空的，所以这个方案在理论上虽然不够精确但是在大多数情况下十分高效。</p>
+<h3 id="2-3-3-冗余代码消除">2-3-3. 冗余代码消除</h3>
+<p>由于抽象解释通常会引入中间变量来保存值，因此难免会出现冗余的代码和变量定义，论文考虑了两种可以优化的case。</p>
+<ul>
+<li>Single-Def vars：v := t中的v只被定义了一次（这种case会出现在Non-SSA中）</li>
+<li>Single-Use vars：v:=t中的t只被使用了一次，则可以将v:=t优化为v:=e。论文采用的方案是通过INVALID来检查是否可以内联，如果不可以则FALLBACK回正常生成中。</li>
+</ul>
+<img src="/images/tai-e-front/11.png" alt="image-20251101205004754" style="zoom:80%;">
+<h3 id="2-3-4-完整算法">2-3-4. 完整算法</h3>
+<img src="/images/tai-e-front/12.png" alt="image-20251101205004754" style="zoom:60%;">
+<h2 id="三基于剪枝的类型推导优化二">三、基于剪枝的类型推导（优化二）</h2>
+<p>生成完成3AC后需要对每个变量的类型进行推导，类型推导本质上是一个约束求解问题，下面给出了一个例子</p>
+<img src="/images/tai-e-front/13.png" alt="image-20251101205004754" style="zoom:80%;">
+<p>传统的方法是首先生成所有的def valid的类型集合，然后根据use valid去过滤。论文则是根据use的情况不去生成无用的候选类型，可以提前使用use constraints。核心算法如下：基本逻辑是根据use-constraints前向传播，在计算的define-constraints的时候剪枝。</p>
+<img src="/images/tai-e-front/14.png" alt="image-20251101205004754" style="zoom:80%;">
+<h1 id="四实验结果">四、实验结果</h1>
+<h2 id="4-1-速度">4-1. 速度</h2>
+<p>Soot：14.2X，WALA：14.5X，SootUp：75.2X</p>
+<img src="/images/tai-e-front/15.png" alt="image-20251101205004754" style="zoom:80%;">
+<h2 id="4-2-字节码语义保留的正确性">4-2. 字节码语义保留的正确性</h2>
+<p>论文通过往返测试来确保生成的IR保留了字节码的语义，也即将IR重新转为字节码，通过比较前后两种字节码的测试情况来验证方法的正确性</p>
+<img src="/images/tai-e-front/16.png" alt="image-20251101205004754" style="zoom:80%;">
+<h2 id="五总结">五、总结</h2>
+<p>论文通过将def-use分而治之对生成3ac的过程进行优化，先生成ssa保证后续的抽象解释只需要单次遍历即可完成，避免了循环迭代到不动点的额外开销。针对类型推导，通过提前使用use-constraints过滤无效的use-constraints计算，达到了卓越的提升效果。</p></div></article></main><footer class="site-footer"><div class="container footer-inner"><span>© 2026 Codancer</span><a href="https://github.com/codancer2000" target="_blank" rel="noopener">GitHub</a></div></footer></body></html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPA第三章：Lattice Theory · Meng Space</title><meta name="generator" content="Astro v7.4.14"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="sitemap" href="/sitemap-index.xml"><link rel="stylesheet" href="/_astro/Base.BG1HgGiL.css"><link rel="stylesheet" href="/_astro/_slug_.Cp-YI5mj.css"></head><body><header class="site-header"><div class="container header-inner"><a class="brand" href="/">Meng Space</a><nav class="nav"><a href="/" class="nav-link">Home</a><a href="/blog/" class="nav-link active" aria-current="page">Blog</a><a href="/tools/" class="nav-link">Tools</a><a href="/ndx/" class="nav-link">NDX 仪表盘</a><a href="/about/" class="nav-link">About</a></nav></div></header><main class="container container--wide main"><article><header class="article-header"><h1 class="article-title">SPA第三章：Lattice Theory</h1><div class="post-meta"><time datetime="2025-03-01T00:00:00.000Z">2025-03-01</time><span> · </span><span>静态分析 / 翻译</span></div><div class="tags"><span class="tag">静态分析</span><span class="tag">SPA</span><span class="tag">格理论</span><span class="tag">翻译</span><span class="tag">数学基础</span></div></header><div class="prose"><p><em>Translation of《Static Program Analysis》by Anders Møller and Michael I. Schwartzbach</em></p>
+<p>后续所介绍的静态分析技术都基于<em>lattices</em>的数学理论。</p>
+<h2 id="动机案例符号分析">动机案例：符号分析</h2>
+<p>作为一个动机案例，假设我们希望设计一个能够分析出程序中所有整数变量/表达式的符号（+，-，0）的静态分析算法。考虑到程序分析的不可判定性，我们的分析给出的仍然是一个近似答案，因此我们的分析算法必须考虑到无法确定的情况，为此，我们引入T作为不确定的结果，由于程序中并不只有整数类型，因此我们引入⊥作为非整数（例如，指针）。</p>
+<p>考虑下面的程序：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>var a,b,c;</span></span>
+<span class="line"><span>a = 42；</span></span>
+<span class="line"><span>b = 87;</span></span>
+<span class="line"><span>if (input) {</span></span>
+<span class="line"><span>    c = a + b;</span></span>
+<span class="line"><span>} else {</span></span>
+<span class="line"><span>    c = a - b;</span></span>
+<span class="line"><span>}</span></span></code></pre>
+<p>分析应该能确定出无论对于什么样的输入a,b都是正数，而c则是不确定的，这取决于input的值。对于该分析我们有一个输出的抽象集合：{+, -, 0, ⊤, ⊥}，每个变量/表达式最终的分析结果为这个集合中的一个元素。</p>
+<p><img src="/images/sca03/1.png" alt="抽象关系"></p>
+<p>如上图所示，我们可以按照分析的精度从上到下将上面的五种结果排序。⊤表示所有的整数集合，⊥表示整数的空集。上图就是一个完全的格(lattice).</p>
+<h2 id="lattices">Lattices</h2>
+<h3 id="偏序partial-order">偏序（partial order）</h3>
+<p>对于集合<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span>, 偏序关系⊑满足下面的三个条件：</p>
+<ul>
+<li>自反性：∀x ∈ S : x ⊑ x</li>
+<li>传递性：∀x, y, z ∈ S : x ⊑ y ∧ y ⊑ z =⇒ x ⊑ z</li>
+<li>反对称性质：∀x, y ∈ S : x ⊑ y ∧ y ⊑ x =⇒ x = y</li>
+</ul>
+<p>上述对于集合{+, -, 0, ⊤, ⊥}元素的位置排列就是满足偏序的，例如：⊥ ⊑ + ， + ⊑ ⊤。
+当 x ⊑ y 我们认为y是x的一个安全的近似，或者说x对于y来说是至少准确的。</p>
+<h3 id="上界和下界">上界和下界</h3>
+<p>对于集合X ⊆ S，如果∀x ∈ X : x ⊑ y，则y是X的一个上界（upper bound），类似的，如果∀x ∈ X : y ⊑ x，则y是X的一个下界（lower bound）。</p>
+<h3 id="最小上界和最大下界">最小上界和最大下界</h3>
+<p>X的最小上界Min_X满足：X ⊑ Min_X ∧ ∀y ∈ S : X ⊑ y =⇒ Min_X ⊑ y</p>
+<p>X的最大上界Max_X满足：Max_X ⊑ X ∧ ∀y ∈ S : y ⊑ X =⇒ y ⊑ Max_X</p>
+<p>一个格（lattice）是一个偏序关系(S, ⊑)， 满足对于S中的任意元素x,y , x和y都存在其最小上界和最大下界。一个完全格满足对于S的每个子集X，都存在X的最小上界和最大下界。</p>
+<p><img src="/images/sca03/2.png" alt="一些格"></p>
+<p><img src="/images/sca03/3.png" alt="一些不是格的反例"></p>
+<p><img src="/images/sca03/complete_lattice.png" alt="一个完全格"></p>
+<h2 id="不动点定理">不动点定理</h2>
+<p>继续进行我们的符号分析</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>var a,b; // 1</span></span>
+<span class="line"><span>a = 42; // 2</span></span>
+<span class="line"><span>b = a + input; // 3</span></span>
+<span class="line"><span>a = a - b; // 4</span></span></code></pre>
+<p>我们可以推导出一个等式约束系统，让每个程序变量和行号对应一个约束变量：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>a1 = ⊤</span></span>
+<span class="line"><span>b1 = ⊤</span></span>
+<span class="line"><span>a2 = +</span></span>
+<span class="line"><span>b2 = b1</span></span>
+<span class="line"><span>a3 = a2</span></span>
+<span class="line"><span>b3 = a2 + ⊤</span></span>
+<span class="line"><span>a4 = a3 - b3</span></span>
+<span class="line"><span>b4 = b3</span></span></code></pre>
+<p>进一步的，我们可以得到下面的等式约束系统：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>x1 = [a -> ⊤, b -> ⊤]</span></span>
+<span class="line"><span>x2 = x1[a -> +]</span></span>
+<span class="line"><span>x3 = x2[b -> x2(a) + ⊤]</span></span>
+<span class="line"><span>x4 = x3[a -> x3(a) - x3(b)]</span></span></code></pre>
+<p>我们定义方法：f : L1 → L2，且f是格单调的当f满足：
+∀x, y ∈ L1 : x ⊑ y =⇒ f(x) ⊑ f(y)。</p>
+<p>令L是一个完全格，我们定义x ∈ L是一个不动点如果f(x) = x, 定义x是一个最小不动点当f的每个不动点y满足：x ⊑ y 。</p>
+<p>我们构造下面的等式系统</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>f1(x1, . . . , x4) = [a → ⊤, b → ⊤]</span></span>
+<span class="line"><span>f2(x1, . . . , x4) = x1[a → +]</span></span>
+<span class="line"><span>f3(x1, . . . , x4) = x2[b → x2(a) + ⊤]</span></span>
+<span class="line"><span>f4(x1, . . . , x4) = x3[a → x3(a) - x3(b)]</span></span></code></pre>
+<p>将上述方法聚合可得到：
+f(x1, … , xn) = f(f1(x1, … , xn), … , fn(x1, … , xn))
+即
+x = f(x)</p>
+<h3 id="不动点定理-1">不动点定理</h3>
+<p>在一个完全格L中，每个单调函数f: L -> L有一个唯一的不动点lpf(f):</p>
+<p><img src="/images/sca03/lpf.png" alt="lpf"></p>
+<p>该定理告诉我们一个重要的结论：静态分析中唯一的接近精准的答案永远存在并且可以在有限的步骤内求解出来。</p>
+<p><img src="/images/sca03/nfpa.png" alt="寻找不动点算法"></p>
+<p><img src="/images/sca03/pp.png" alt=""></p>
+<h2 id="参考">参考</h2>
+<p>[1] <a href="https://cs.au.dk/~amoeller/spa/spa.pdf">https://cs.au.dk/~amoeller/spa/spa.pdf</a></p></div></article></main><footer class="site-footer"><div class="container footer-inner"><span>© 2026 Codancer</span><a href="https://github.com/codancer2000" target="_blank" rel="noopener">GitHub</a></div></footer></body></html>

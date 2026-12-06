@@ -1,0 +1,246 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>深入浅出：大语言模型（LLM）是如何工作的？ · Meng Space</title><meta name="generator" content="Astro v7.4.14"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="sitemap" href="/sitemap-index.xml"><link rel="stylesheet" href="/_astro/Base.BG1HgGiL.css"><link rel="stylesheet" href="/_astro/_slug_.Cp-YI5mj.css"></head><body><header class="site-header"><div class="container header-inner"><a class="brand" href="/">Meng Space</a><nav class="nav"><a href="/" class="nav-link">Home</a><a href="/blog/" class="nav-link active" aria-current="page">Blog</a><a href="/tools/" class="nav-link">Tools</a><a href="/ndx/" class="nav-link">NDX 仪表盘</a><a href="/about/" class="nav-link">About</a></nav></div></header><main class="container container--wide main"><article><header class="article-header"><h1 class="article-title">深入浅出：大语言模型（LLM）是如何工作的？</h1><div class="post-meta"><time datetime="2026-04-19T00:00:00.000Z">2026-04-19</time><span> · </span><span>技术 / 人工智能</span></div><div class="tags"><span class="tag">LLM</span><span class="tag">Transformer</span><span class="tag">深度学习</span><span class="tag">AI</span><span class="tag">自然语言处理</span></div></header><div class="prose"><h2 id="引言">引言</h2>
+<p>2023年以来，以 ChatGPT 为代表的大语言模型（Large Language Model, LLM）深刻改变了我们与计算机交互的方式。它们能写代码、翻译语言、创作文章、解答问题——几乎无所不能。</p>
+<p>但你有没有好奇过：<strong>这些模型内部到底是如何工作的？</strong> 为什么一串文字输入进去，就能得到如此智能的回复？</p>
+<p><img src="/images/llm/llm-overview.png" alt="LLM Overview"></p>
+<hr>
+<h2 id="一token-化让计算机读懂文字">一、Token 化：让计算机”读懂”文字</h2>
+<p>计算机只会处理数字，但我们的语言是文字构成的。那么，<strong>如何把自然语言变成模型能够理解的数字</strong>？这就是 Token 化（Tokenization）的作用。</p>
+<h3 id="什么是-token">什么是 Token？</h3>
+<p>Token 是模型处理的<strong>最小语义单元</strong>。它不一定是完整的词——中文里，一个 Token 可以是一个字、一个词，或一个标点符号；英文里，常见词如 “the” 是一个 Token，生僻词如 “unbelievable” 可能被切分为 “un” + “believable”。</p>
+<h3 id="bpe-分词算法">BPE 分词算法</h3>
+<p>现代 LLM 普遍使用 <strong>BPE（Byte Pair Encoding）</strong> 或其变体（如 SentencePiece）来进行分词。核心思想很简单：</p>
+<ol>
+<li>从一个庞大的文本语料库中统计所有字符对出现的频率</li>
+<li>每次将<strong>出现频率最高</strong>的相邻字符对合并为一个新的”子词”</li>
+<li>重复这个过程数千次，最终得到一个<strong>子词词表</strong></li>
+<li>每个子词被赋予一个唯一的数字 ID</li>
+</ol>
+<p>这样，任何文本都可以被表示为一系列 Token ID：</p>
+<p><img src="/images/llm/tokenization.png" alt="Tokenization"></p>
+<blockquote>
+<p><strong>关键点</strong>：词表的大小（vocabulary size）通常在 32,000 到 200,000 之间。更大的词表可以更高效地编码文本，但也意味着模型需要更多参数来学习每个 Token 的表示。</p>
+</blockquote>
+<hr>
+<h2 id="二词嵌入将-token-变成语义坐标">二、词嵌入：将 Token 变成”语义坐标”</h2>
+<p>有了 Token ID，模型如何理解它们的<strong>语义</strong>？答案就是词嵌入（Embedding）。</p>
+<h3 id="从整数到稠密向量">从整数到稠密向量</h3>
+<p>Token ID 只是一个离散的整数标签——“2421”和”2422”之间没有任何语义关联。嵌入层的作用，就是把每个 Token ID 映射为一个<strong>高维稠密向量</strong>（通常 1024 到 8192 维）。</p>
+<h3 id="语义空间的奇迹">语义空间的奇迹</h3>
+<p>这种高维向量表示有着惊人的性质：</p>
+<ul>
+<li><strong>语义相近的词在空间中距离更近</strong>：“苹果”和”香蕉”的向量距离，远小于”苹果”和”汽车”的距离</li>
+<li><strong>语义关系可以通过向量运算表达</strong>：<code>国王 - 男人 + 女人 ≈ 女王</code></li>
+<li><strong>相似的语法功能词会形成聚类</strong>：所有表示水果的词在空间中形成一个簇</li>
+</ul>
+<p><img src="/images/llm/embedding.png" alt="Embedding"></p>
+<h3 id="位置编码">位置编码</h3>
+<p>在嵌入层之外，还有一个重要组件：<strong>位置编码（Positional Encoding）</strong>。因为 Transformer 不像 RNN 那样天然有序——它对序列中各个位置是一视同仁的。所以需要人为地给每个位置的 Token 注入位置信息。</p>
+<p>现代 LLM 使用 <strong>RoPE（Rotary Position Embedding）</strong>——通过对注意力计算中的 Query 和 Key 向量施加旋转，隐式地编码相对位置。这使得模型能够理解”我吃苹果”和”苹果吃我”截然不同的含义。</p>
+<hr>
+<h2 id="三transformer-架构现代-llm-的基石">三、Transformer 架构：现代 LLM 的基石</h2>
+<p>2017 年，Google 在论文 <a href="https://arxiv.org/abs/1706.03762">《Attention Is All You Need》</a> 中提出了 Transformer 架构。它完全抛弃了 RNN 的顺序计算，利用<strong>自注意力机制</strong>让模型可以并行处理整个序列——这开启了大规模预训练的大门。</p>
+<h3 id="整体架构">整体架构</h3>
+<p>GPT 系列使用的是 <strong>Decoder-Only</strong> 架构（仅保留原始 Transformer 的解码器部分）：</p>
+<p><img src="/images/llm/transformer-block.png" alt="Transformer Block"></p>
+<p>一个完整的 Decoder-Only Transformer 由以下部分构成：</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Token 嵌入</strong></td>
+<td>将 Token ID 映射为稠密向量</td>
+</tr>
+<tr>
+<td><strong>位置编码</strong></td>
+<td>注入序列中每个位置的信息</td>
+</tr>
+<tr>
+<td><strong>掩码多头自注意力</strong></td>
+<td>让每个 Token 关注其上下文（仅上文）</td>
+</tr>
+<tr>
+<td><strong>前馈网络（FFN）</strong></td>
+<td>对每个 Token 独立进行非线性变换</td>
+</tr>
+<tr>
+<td><strong>Add &#x26; Layer Norm</strong></td>
+<td>残差连接 + 层归一化，稳定训练</td>
+</tr>
+<tr>
+<td><strong>输出投影</strong></td>
+<td>将隐藏状态映射回词表空间，得到概率分布</td>
+</tr>
+</tbody>
+</table>
+<p>这些层被堆叠 <strong>N 次</strong>（GPT-3 是 96 层，LLaMA-70B 是 80 层），形成深度神经网络。层数越多、维度越大 → <strong>模型能力越强</strong>（但也越昂贵）。</p>
+<hr>
+<h2 id="四自注意力机制transformer-的灵魂">四、自注意力机制：Transformer 的灵魂</h2>
+<p>如果说 Transformer 是 LLM 的心脏，那么<strong>自注意力（Self-Attention）就是心脏跳动的节律</strong>。</p>
+<h3 id="直觉理解">直觉理解</h3>
+<p>看这句话：<strong>“我把苹果放进冰箱，它很好吃”</strong>。</p>
+<p>这里的”它”指的是什么？人类通过上下文能轻松判断是”苹果”。自注意力机制做的就是这件事——<strong>让模型学会每个词应该”关注”上下文中的哪些词</strong>。</p>
+<h3 id="querykeyvalue">Query、Key、Value</h3>
+<p>自注意力的计算围绕着三个核心概念：</p>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>比喻</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Q（Query）</strong></td>
+<td>🔍 “我想找什么？”</td>
+<td>当前 Token 在查询什么信息</td>
+</tr>
+<tr>
+<td><strong>K（Key）</strong></td>
+<td>🔑 “我有什么标签？”</td>
+<td>序列中每个 Token 的”索引”</td>
+</tr>
+<tr>
+<td><strong>V（Value）</strong></td>
+<td>📦 “我实际提供什么？”</td>
+<td>每个 Token 真正的信息内容</td>
+</tr>
+</tbody>
+</table>
+<h3 id="计算过程">计算过程</h3>
+<ol>
+<li>每个 Token 通过三个可学习的矩阵（W^Q, W^K, W^V）投影得到 Q, K, V</li>
+<li>计算当前 Token 的 Q 与所有 Token 的 K 之间的<strong>相似度（点积）</strong></li>
+<li>除以 √dₖ（缩放因子，防止梯度消失）</li>
+<li>通过 <strong>Softmax</strong> 归一化得到注意力权重（总和 = 1）</li>
+<li>用这些权重对 V 进行加权求和 → <strong>当前 Token 的新表示</strong></li>
+</ol>
+<p><img src="/images/llm/self-attention.png" alt="Self Attention"></p>
+<h3 id="核心公式">核心公式</h3>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>Attention</mtext><mo stretchy="false">(</mo><mi>Q</mi><mo separator="true">,</mo><mi>K</mi><mo separator="true">,</mo><mi>V</mi><mo stretchy="false">)</mo><mo>=</mo><mtext>softmax</mtext><mrow><mo fence="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi>T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo fence="true">)</mo></mrow><mo>×</mo><mi>V</mi></mrow><annotation encoding="application/x-tex">\text{Attention}(Q, K, V) = \text{softmax}\left( \frac{QK^T}{\sqrt{d_k}} \right) \times V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">Attention</span></span><span class="mopen">(</span><span class="mord mathnormal">Q</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.8em;vertical-align:-0.65em;"></span><span class="mord text"><span class="mord">softmax</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size2">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0895em;"><span style="top:-2.5864em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord sqrt mtight"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8622em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mtight" style="padding-left:0.833em;"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span><span style="top:-2.8222em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail mtight" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"></path></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1778em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">Q</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">K</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9191em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.538em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size2">)</span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span></p>
+<h3 id="因果掩码causal-mask">因果掩码（Causal Mask）</h3>
+<p>在 GPT 这样的解码器模型中，使用了一个特殊的<strong>因果掩码</strong>——确保当前位置只能”看到”它<strong>之前</strong>的 Token，不能偷看后面的内容。这保证了模型在生成文本时是”自回归”的——一个词一个词地预测，不能作弊。</p>
+<hr>
+<h2 id="五多头注意力多角度理解语义">五、多头注意力：多角度理解语义</h2>
+<p>如果只有一个注意力头，模型只能捕获一种类型的关系。但现实中的语言是多维度的——有语法关系、语义关系、指代关系、情感关联等等。</p>
+<p><strong>多头注意力（Multi-Head Attention）</strong> 的解决方案是：并行运行<strong>多个独立的注意力头</strong>，每个头使用不同的 Q/K/V 投影矩阵，从而学到不同类型的语言特征。</p>
+<p>每个头的维度 dₖ = d_model / h。例如，GPT-3 的 d_model = 12288，h = 96，所以每个头的维度是 128。所有头的输出被<strong>拼接</strong>起来，再经过一个线性投影，就得到了最终的注意力输出。</p>
+<hr>
+<h2 id="六前馈网络与残差连接">六、前馈网络与残差连接</h2>
+<h3 id="前馈网络ffn">前馈网络（FFN）</h3>
+<p>注意力层之后，每个 Transformer Block 还包含一个<strong>前馈网络</strong>。它通常是一个两层的 MLP：</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>FFN</mtext><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mtext>GELU</mtext><mo stretchy="false">(</mo><mi>x</mi><msub><mi>W</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub><mo stretchy="false">)</mo><msub><mi>W</mi><mn>2</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\text{FFN}(x) = \text{GELU}(xW_1 + b_1)W_2 + b_2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">FFN</span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">GELU</span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></p>
+<p>其中第一层会<strong>扩张</strong>（通常扩张 4 倍），第二层再<strong>压缩</strong>回原维度。这个结构也被称为 <strong>SwiGLU</strong> 变体，是 Llama 等模型的实际选择。</p>
+<p>FFN 对每个 Token <strong>独立</strong>进行非线性变换——它负责存储模型学到的”知识”（有研究认为，FFN 层是事实知识的主要存储位置）。</p>
+<h3 id="残差连接与-layer-norm">残差连接与 Layer Norm</h3>
+<p>每个注意力层和 FFN 层之后，都有一个 <strong>Add &#x26; Norm</strong> 操作：</p>
+<ul>
+<li><strong>残差连接（Add）</strong>：将层的输入直接加到输出上 <code>x + F(x)</code>。这使得梯度能够直接流过深层网络，有效解决了深层 Transformer 的训练困难问题。</li>
+<li><strong>层归一化（Layer Norm）</strong>：对每个样本的特征维度进行归一化，稳定训练、加速收敛。</li>
+</ul>
+<hr>
+<h2 id="七训练从海量数据中学习">七、训练：从海量数据中学习</h2>
+<p>LLM 的强大能力来自于<strong>海量数据上的大规模预训练</strong>。</p>
+<p><img src="/images/llm/training-inference.png" alt="Training and Inference"></p>
+<h3 id="预训练pre-training">预训练（Pre-training）</h3>
+<p>这是最核心、最昂贵的阶段：</p>
+<ul>
+<li><strong>数据</strong>：来自互联网的 TB 级别文本——网页、书籍、代码、论文、论坛帖子等</li>
+<li><strong>目标</strong>：<strong>下一个 Token 预测</strong>（Next Token Prediction / Causal Language Modeling）</li>
+<li><strong>损失函数</strong>：交叉熵损失（Cross-Entropy Loss）</li>
+<li><strong>优化器</strong>：AdamW（带权重衰减的 Adam）</li>
+<li><strong>算力</strong>：数千到数万张 GPU，持续训练数周到数月</li>
+<li><strong>成本</strong>：GPT-4 级别的模型训练成本估计在数千万到上亿美元</li>
+</ul>
+<p>训练过程本质上就是：给模型看一段文本，让它预测下一个词。如果预测错了，就通过<strong>反向传播</strong>微调所有参数，让下次预测更准确。在看过数万亿个 Token 之后，模型逐渐学会了语言的规律、世界的知识、推理的能力。</p>
+<h3 id="指令微调sft">指令微调（SFT）</h3>
+<p>预训练后的模型知道很多知识，但它不擅长”遵循指令”。指令微调使用<strong>高质量的指令-回复对</strong>让模型学会对话格式。</p>
+<h3 id="rlhf--dpo">RLHF / DPO</h3>
+<p>最后一步是<strong>对齐</strong>——让模型的输出符合人类的价值观和偏好。常用的方法有：</p>
+<ul>
+<li><strong>RLHF（Reinforcement Learning from Human Feedback）</strong>：训练一个奖励模型来评估输出的”好坏”，然后用强化学习（PPO）来优化语言模型</li>
+<li><strong>DPO（Direct Preference Optimization）</strong>：直接使用人类偏好数据优化模型，不再需要单独的奖励模型</li>
+</ul>
+<hr>
+<h2 id="八推理一个-token-一个-token-地生成">八、推理：一个 Token 一个 Token 地生成</h2>
+<p>训练好的模型如何在推理时生成文本？答案是<strong>自回归生成（Autoregressive Generation）</strong>。</p>
+<p><img src="/images/llm/training-inference.png" alt="Training and Inference"></p>
+<h3 id="生成循环">生成循环</h3>
+<ol>
+<li>用户输入 Prompt（例如 “请解释什么是”）</li>
+<li>模型执行一次完整的前向传播</li>
+<li>取<strong>最后一个位置</strong>的输出（包含了对下一个词的预测）</li>
+<li>通过 Softmax 得到词表上每个 Token 的概率分布</li>
+<li>根据<strong>采样策略</strong>选择一个 Token（例如 “机器”）</li>
+<li>将选中的 Token <strong>拼接到输入末尾</strong></li>
+<li>用新的序列再次执行前向传播</li>
+<li>重复直到生成结束符 <code>&#x3C;EOS></code> 或达到最大长度</li>
+</ol>
+<h3 id="解码策略">解码策略</h3>
+<p>不同的解码策略决定了输出的风格：</p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>描述</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>贪心解码</strong></td>
+<td>每次选概率最高的 Token</td>
+<td>确定性强，但容易重复</td>
+</tr>
+<tr>
+<td><strong>温度采样</strong></td>
+<td>调整 Softmax 温度 T</td>
+<td>T 越高越随机/有创意</td>
+</tr>
+<tr>
+<td><strong>Top-K</strong></td>
+<td>只从概率最高的 K 个中采样</td>
+<td>避免低概率的”坏词”</td>
+</tr>
+<tr>
+<td><strong>Top-P（Nucleus）</strong></td>
+<td>概率累积到 P 时截断</td>
+<td>动态选择，最常用</td>
+</tr>
+</tbody>
+</table>
+<h3 id="kv-cache">KV Cache</h3>
+<p>你可能注意到：每次生成一个新 Token，都要把整个序列重新计算一遍。这很浪费！<strong>KV Cache</strong> 是一个关键的推理优化——它将之前 Token 的 Key 和 Value 缓存起来，每次只需计算新 Token 的 Q，然后用缓存的 K、V 进行注意力计算。这大幅减少了推理的计算量。</p>
+<hr>
+<h2 id="九为什么-llm-如此强大">九、为什么 LLM 如此强大</h2>
+<p>回顾全文，LLM 的成功可以归因于几个关键因素的融合：</p>
+<h3 id="scaling-law">Scaling Law</h3>
+<p>OpenAI 和 DeepMind 的研究表明：模型的性能与<strong>参数量、数据量、计算量</strong>之间存在精确的幂律关系（Scaling Law）。更大 —— 不只是在”变得更好”，而是在<strong>涌现出全新的能力</strong>（如逻辑推理、代码生成、多步规划等）。</p>
+<h3 id="涌现能力">涌现能力</h3>
+<p>当模型规模超过某个阈值后，一些前所未有的能力会突然”涌现”：</p>
+<ul>
+<li><strong>上下文学习（In-Context Learning）</strong>：不需要微调，仅通过 Prompt 中的几个例子就能学会新任务</li>
+<li><strong>思维链推理（Chain-of-Thought）</strong>：通过 “让我们一步步思考” 的引导，模型能展现出复杂的多步推理</li>
+<li><strong>工具使用</strong>：模型能学会调用计算器、搜索引擎、API 等外部工具</li>
+</ul>
+<h3 id="知识压缩">知识压缩</h3>
+<p>LLM 可以看作是<strong>将人类知识从互联网文本压缩到神经网络参数中</strong>的产物。它将数 TB 的文本数据，“压缩”为数 GB 的模型权重——这不是无损压缩，而是一种”有损的、语义层面的蒸馏”。</p>
+<hr>
+<h2 id="总结">总结</h2>
+<p>大语言模型的工作原理虽然涉及许多技术细节，但核心思想非常优雅：<strong>将语言理解建模为”下一个词预测”问题，用大量数据和算力训练巨型神经网络，让模型在预测过程中学会理解世界。</strong></p></div></article></main><footer class="site-footer"><div class="container footer-inner"><span>© 2026 Codancer</span><a href="https://github.com/codancer2000" target="_blank" rel="noopener">GitHub</a></div></footer></body></html>

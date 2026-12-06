@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPA第二章：一种简单的命令式编程语言 · Meng Space</title><meta name="generator" content="Astro v7.4.14"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="sitemap" href="/sitemap-index.xml"><link rel="stylesheet" href="/_astro/Base.BG1HgGiL.css"><link rel="stylesheet" href="/_astro/_slug_.Cp-YI5mj.css"></head><body><header class="site-header"><div class="container header-inner"><a class="brand" href="/">Meng Space</a><nav class="nav"><a href="/" class="nav-link">Home</a><a href="/blog/" class="nav-link active" aria-current="page">Blog</a><a href="/tools/" class="nav-link">Tools</a><a href="/ndx/" class="nav-link">NDX 仪表盘</a><a href="/about/" class="nav-link">About</a></nav></div></header><main class="container container--wide main"><article><header class="article-header"><h1 class="article-title">SPA第二章：一种简单的命令式编程语言</h1><div class="post-meta"><time datetime="2025-02-01T00:00:00.000Z">2025-02-01</time><span> · </span><span>静态分析 / 翻译</span></div><div class="tags"><span class="tag">静态分析</span><span class="tag">SPA</span><span class="tag">编程语言</span><span class="tag">翻译</span><span class="tag">形式语义</span></div></header><div class="prose"><p><em>Translation of《Static Program Analysis》by Anders Møller and Michael I. Schwartzbach</em></p>
+<h1 id="一种简单的命令式编程语言">一种简单的命令式编程语言</h1>
+<p>我们使用一种简单的命令式编程语言<em>TIP</em>贯穿后续的章节，该语言通过简单的语法但是足以体现出静态分析的有趣和挑战。由于静态分析的原则与语言特性息息相关，因此后续的每个章节我们会关注这个语言的不同特性。</p>
+<h2 id="tip语法"><em>TIP</em>语法</h2>
+<p>本节我们使用上下文无关文法来表示<em>TIP</em>语言的语法。<em>TIP</em>程序可以输入一系列整数数字然后输出一系列数字，目前为止，这门语言缺乏很多众所周知的语言特性，例如：全局变量，嵌套函数，对象以及类型。在后续的章节中我们会考虑一些其他的语言特性。</p>
+<h3 id="基本表达式">基本表达式</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Int → 0 | 1 | -1 | 2 | -2 | . . .</span></span>
+<span class="line"><span>Id → x | y | z | . . .</span></span>
+<span class="line"><span>Exp → Int</span></span>
+<span class="line"><span>| Id</span></span>
+<span class="line"><span>| Exp + Exp | Exp - Exp | Exp * Exp | Exp / Exp | Exp > Exp | Exp == Exp</span></span>
+<span class="line"><span>| ( Exp )</span></span>
+<span class="line"><span>| input</span></span></code></pre>
+<p>表达式<em>Exp</em>支持用户的输入input以及一系列整数的基本运算，对于比较运算符，如果结果为false，则值为0，否则值为1。</p>
+<h3 id="基本语句">基本语句</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Stm → Id = Exp ;</span></span>
+<span class="line"><span>| output Exp ;</span></span>
+<span class="line"><span>| Stm Stm</span></span>
+<span class="line"><span>|</span></span>
+<span class="line"><span>| if ( Exp ) { Stm } [else { Stm }]?</span></span>
+<span class="line"><span>| while ( Exp ) { Stm }</span></span></code></pre>
+<p>我们使用[]?来表示这部分是可选部分。</p>
+<h3 id="方法">方法</h3>
+<p>一个方法包含一个方法名，一个参数列表，局部变量的定义，方法体的Statemen和一个返回表达式的return语句。</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Fun → Id ( Id , . . ., Id ) { [var Id , . . ., Id ;]? Stm return Exp; }</span></span></code></pre>
+<p>因此我们可以扩展出方法调用</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Exp → . . . | Id ( Exp,. . .,Exp )</span></span></code></pre>
+<h3 id="方法作为值">方法作为值</h3>
+<p>我们还允许函数作为一等公民（first-class values）。函数名称可以像普通变量一样使用，表示对函数本身的引用。这样的函数值可以被赋值给普通变量、传递给其他函数作为参数，并从函数中返回。
+我们新增了一种函数调用的一般形式。</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Exp → . . .| Exp ( Exp , . . ., Exp )</span></span></code></pre>
+<p>对于下面的程序，在 main 函数中，inc 函数作为参数传递给 twice 函数，而 twice 函数会调用该传入的函数两次。</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>twice(f, x) {</span></span>
+<span class="line"><span>    return f(f(x));</span></span>
+<span class="line"><span>}</span></span>
+<span class="line"><span>inc(y) {</span></span>
+<span class="line"><span>    return y+1;</span></span>
+<span class="line"><span>}</span></span>
+<span class="line"><span>main(z) {</span></span>
+<span class="line"><span>    return twice(inc, z);</span></span>
+<span class="line"><span>}</span></span></code></pre>
+<h3 id="指针">指针</h3>
+<p>为了能够构建数据结构并动态分配内存，我们引入指针：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Exp → . . .</span></span>
+<span class="line"><span>| alloc Exp</span></span>
+<span class="line"><span>| &#x26; Id</span></span>
+<span class="line"><span>| * Exp</span></span>
+<span class="line"><span>| null</span></span></code></pre>
+<p>其中，第一个表达式在堆上分配一个新的单元格，并将给定表达式的值初始化到该单元格中，最终返回指向该单元格的指针。第二个表达式创建一个指向程序变量的指针，第三个表达式则对指针值进行解引用（这一操作也被称为加载操作）。为了通过指针赋值，我们允许另一种形式的赋值操作（称为存储操作）：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Stm → . . . | * Exp = Exp;</span></span></code></pre>
+<p>在这种赋值操作中，如果左侧表达式求值为一个指向单元格的指针，则右侧表达式的值会存储到该单元格中。指针与整数是两种不同的值类型，并且不允许进行指针算术运算（即不能对指针执行加减操作）。</p>
+<p>以下示例说明了各种指针操作：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>x = alloc null;</span></span>
+<span class="line"><span>y = &#x26;x;</span></span>
+<span class="line"><span>*x = 42;</span></span>
+<span class="line"><span>z = **y;</span></span></code></pre>
+<p>第一行分配了一个初始值为 null 的内存单元；第二行使指针 y 指向变量 x；第三行将值 42 赋给第一行分配的内存单元（从而覆盖了原来的空值）；第四行通过两次指针解引用操作读取该内存单元的新值(因此最终z的值为42)。</p>
+<h3 id="records">Records</h3>
+<p>记录是一种由多个字段组成的集合，每个字段都有一个名称和一个值。创建记录以及读取字段值的语法如下所示：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Exp → . . .</span></span>
+<span class="line"><span>| { Id : Exp , . . ., Id : Exp }</span></span>
+<span class="line"><span>| Exp . Id</span></span></code></pre>
+<p>下面给出了一个例子</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>x = {f: 1, g: 2};</span></span>
+<span class="line"><span>y = x.f;</span></span></code></pre>
+<p>第一行创建了一个包含两个字段的记录：一个字段名为 f 且值为 1，另一个字段名为 g 且值为 2。第二行读取了 f 字段的值。为了更新记录字段的值，我们允许两种其他形式的赋值操作：一种是直接写入由变量持有的记录，另一种是通过指针间接修改记录字段。</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Stm → . . .</span></span>
+<span class="line"><span>| Id . Id = Exp ;</span></span>
+<span class="line"><span>| ( * Exp ) . Id = Exp;</span></span></code></pre>
+<p>例如：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>x = {f: 1, g: 2};</span></span>
+<span class="line"><span>y = &#x26;x;</span></span>
+<span class="line"><span>x.f = 3;</span></span>
+<span class="line"><span>(*y).g = 4;</span></span></code></pre>
+<p>在这里，x 持有一个记录，y 指向同一个记录，而最后两个赋值操作更新了该记录的字段 f 和 g 的值。</p>
+<p>记录是按值传递的，因此例如，如果 x 持有一个记录，则简单的赋值 z = x; 会将整个记录复制到 z 中。为简化处理，记录的字段值本身不能是记录（但它们可以是指针，例如指向其他记录的指针）。</p>
+<h3 id="程序">程序</h3>
+<p>一个<em>TIP</em>程序为一系列方法的集合：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Prog → Fun . . . Fun</span></span></code></pre>
+<p>（我们有时也会将单个函数或语句称为程序。）
+对于完整的程序而言，名为 main 的函数是启动执行的入口点。其参数会按顺序从输入流的开头依次传递，而它返回的值会被附加到输出流中。</p>
+<h2 id="tip程序举例"><em>TIP</em>程序举例</h2>
+<p>以下 TIP 程序均用于计算给定整数的阶乘。第一个程序是迭代实现的：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>iterate(n) {</span></span>
+<span class="line"><span>    var f;</span></span>
+<span class="line"><span>    f = 1;</span></span>
+<span class="line"><span>    while (n>0) {</span></span>
+<span class="line"><span>        f = f*n;</span></span>
+<span class="line"><span>        n = n-1;</span></span>
+<span class="line"><span>    }</span></span>
+<span class="line"><span>    return f;</span></span>
+<span class="line"><span>}</span></span></code></pre>
+<p>第二个程序是递归实现的：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>recurse(n) {</span></span>
+<span class="line"><span>    var f;</span></span>
+<span class="line"><span>    if (n==0) { f=1; }</span></span>
+<span class="line"><span>    else { f=n*recurse(n-1); }</span></span>
+<span class="line"><span>    return f;</span></span>
+<span class="line"><span>}</span></span></code></pre>
+<p>第三个程序则是采用了非必要的复杂写法</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>foo(p,x) {</span></span>
+<span class="line"><span>    var f,q;</span></span>
+<span class="line"><span>    if (*p==0) { f=1; }</span></span>
+<span class="line"><span>    else {</span></span>
+<span class="line"><span>        q = alloc 0;</span></span>
+<span class="line"><span>        *q = (*p)-1;</span></span>
+<span class="line"><span>        f=(*p)*(x(q,x));</span></span>
+<span class="line"><span>    }</span></span>
+<span class="line"><span>    return f;</span></span>
+<span class="line"><span>}</span></span>
+<span class="line"><span>main() {</span></span>
+<span class="line"><span>    var n;</span></span>
+<span class="line"><span>    n = input;</span></span>
+<span class="line"><span>    return foo(&#x26;n,foo);</span></span>
+<span class="line"><span>}</span></span></code></pre>
+<h2 id="规范化-normalization">规范化 (Normalization)</h2>
+<p>在编写程序时，丰富的语法确实非常有用；但当描述和实现静态分析时，使用语法更简化的语言通常更为便捷。因此，我们有时会通过将程序转换为等价但语法更简单的形式来对其进行规范化。一种特别有用的规范化方式是展开嵌套的指针表达式，使得所有指针解引用操作都以 Id 的形式表示（而非更一般的 Exp 形式）。类似地，函数调用也始终以 Id(Id,…,Id) 的形式表示（而非 Exp(Exp,…,Exp) 的形式）。此外，对算术表达式、直接调用的参数、分支条件以及返回表达式的展开也可能具有实用价值。</p>
+<p>例如：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>x = f(y+3)*5;</span></span></code></pre>
+<p>可以被规范化为：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>t1 = y+3;</span></span>
+<span class="line"><span>t2 = f(t1);</span></span>
+<span class="line"><span>x = t2*5;</span></span></code></pre>
+<p>对于实际编程语言，我们通常以编译器或虚拟机的中间表示（Intermediate Representation）的各种变体作为实现分析工具的基础，而非直接使用高级源代码。</p>
+<h2 id="抽象语法树-abstract-syntax-trees">抽象语法树 （Abstract Syntax Trees）</h2>
+<p>抽象语法树（Abstract Syntax Trees, ASTs）作为编译器构建中的常见表示方式，为程序提供了一种适合进行流不敏感分析（flow-insensitive）的数据结构。例如，在类型检查、控制流分析以及指针分析中，ASTs 是理想的工具。这类分析忽略了函数或代码块中语句的执行顺序，而 AST 的层次化结构恰好能够直观地表示程序的静态语义，因此成为便捷的表示形式。以下是对 iterate 程序的 AST 示例说明：</p>
+<p><img src="/images/sca02/ast.png" alt=""></p>
+<p>通过这种表示方式，可以轻松地为程序中的每个函数提取其语句集合及其结构。</p>
+<h2 id="控制流图-control-flow-graphs">控制流图 （Control Flow Graphs）</h2>
+<p>在流敏感分析中，语句顺序至关重要，因此将程序视为控制流图更为便捷。这种表示方式是程序代码的一种不同形式，其思想可以追溯到优化编译器中最早的程序分析工具。</p>
+<p>控制流图（Control Flow Graph, CFG）是一种有向图，其中节点对应于语句，边表示可能的控制流动方向。为了方便起见，并不失一般性，我们可以假设每个 CFG 始终具有一个单一的入口点（记为 entry），以及一个单一的出口点（记为 exit）。我们可以将这些入口和出口视为无操作语句（no-op statements）。</p>
+<p>如果 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi></mrow><annotation encoding="application/x-tex">v</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span></span></span></span> 是控制流图（CFG）中的一个节点，则 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">pred(v)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">p</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mord mathnormal">e</span><span class="mord mathnormal">d</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span></span></span></span> 表示所有前驱节点的集合，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>u</mi><mi>c</mi><mi>c</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">succ(v)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">s</span><span class="mord mathnormal">u</span><span class="mord mathnormal">cc</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span></span></span></span> 表示所有后继节点的集合。</p>
+<p>对于一个被完全规范化的程序，每个节点只对应一个操作。</p>
+<p>目前我们仅考虑简单语句，这些语句可以通过归纳的方式构造其控制流图（CFG）。赋值、输出、返回语句和声明的 CFG 结构如下所示：</p>
+<p><img src="/images/sca02/nodes.png" alt=""></p>
+<p>对于语句序列 S1 和 S2，我们删除 S1 的出口节点和 S2 的入口节点，并将这两个语句连接在一起。</p>
+<p><img src="/images/sca02/3.png" alt=""></p>
+<p>类似地，其他控制结构也通过归纳式图构造来建模（有时会用带有 true 和 false 标签的分支边）：</p>
+<p><img src="/images/sca02/4.png" alt="">
+通过这种系统方法，迭代阶乘函数的结果如下所示的控制流图：</p>
+<p><img src="/images/sca02/5.png" alt=""></p></div></article></main><footer class="site-footer"><div class="container footer-inner"><span>© 2026 Codancer</span><a href="https://github.com/codancer2000" target="_blank" rel="noopener">GitHub</a></div></footer></body></html>

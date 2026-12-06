@@ -1,0 +1,999 @@
+<title>纳斯达克100 仪表盘</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   设计系统 · 暗色优先（市场终端风格）
+   Layout：粘性顶栏 + 主图英雄区 + 三组指标卡片网格 + 设置弹层
+   颜色：蓝色强调 + 语义状态色（红涨绿跌，符合中文市场惯例）
+   ============================================================ */
+:root{
+  color-scheme: dark;
+  --bg:#0a0d13; --surface:#11161e; --surface-2:#171e29; --surface-3:#1d2634;
+  --border:#222b3a; --border-strong:#2e3a4d;
+  --fg:#e9eef6; --muted:#8b98aa; --faint:#5c6878;
+  --accent:#338ced; --accent-2:#e76624;
+  --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+  --up:#ff6b6b; --up-bg:rgba(235,98,99,.16);
+  --down:#0aac23; --down-bg:rgba(10,172,35,.16);
+  --good:#0aac23; --good-bg:rgba(10,172,35,.15);
+  --warn:#fbb315; --warn-bg:rgba(251,179,21,.16); --warn-text:#ffd166;
+  --serious:#f18a59; --serious-bg:rgba(241,138,89,.16); --serious-text:#ff9a6b;
+  --crit:#ff6b6b; --crit-bg:rgba(220,60,61,.16); --crit-text:#ff8a8a;
+  --neutral:#8b98aa; --neutral-bg:rgba(139,152,170,.15);
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  --font-body:'Inter',-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+  --font-display:'Space Grotesk','Inter',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    color-scheme: light;
+    --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e6ecf5;
+    --border:#dfe5ee; --border-strong:#cbd5e3;
+    --fg:#17202c; --muted:#5b6675; --faint:#8a97a8;
+    --accent:#257de0; --accent-2:#f47230;
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+    --up:#dc3c3d; --up-bg:rgba(220,60,61,.10);
+    --down:#008a17; --down-bg:rgba(0,138,23,.11);
+    --good:#008a17; --good-bg:rgba(0,138,23,.11);
+    --warn:#8a5b00; --warn-bg:rgba(251,179,21,.20); --warn-text:#8a5b00;
+    --serious:#b04a1e; --serious-bg:rgba(241,138,89,.20); --serious-text:#b04a1e;
+    --crit:#c62828; --crit-bg:rgba(220,60,61,.12); --crit-text:#c62828;
+    --neutral:#5b6675; --neutral-bg:rgba(91,102,117,.12);
+    --shadow:0 8px 24px rgba(23,32,44,.08);
+  }
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e6ecf5;
+  --border:#dfe5ee; --border-strong:#cbd5e3;
+  --fg:#17202c; --muted:#5b6675; --faint:#8a97a8;
+  --accent:#257de0; --accent-2:#f47230;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+  --up:#dc3c3d; --up-bg:rgba(220,60,61,.10);
+  --down:#008a17; --down-bg:rgba(0,138,23,.11);
+  --good:#008a17; --good-bg:rgba(0,138,23,.11);
+  --warn:#8a5b00; --warn-bg:rgba(251,179,21,.20); --warn-text:#8a5b00;
+  --serious:#b04a1e; --serious-bg:rgba(241,138,89,.20); --serious-text:#b04a1e;
+  --crit:#c62828; --crit-bg:rgba(220,60,61,.12); --crit-text:#c62828;
+  --neutral:#5b6675; --neutral-bg:rgba(91,102,117,.12);
+  --shadow:0 8px 24px rgba(23,32,44,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:var(--font-body); font-size:15px; line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:50;background:var(--bg)}
+.mono{font-family:var(--font-mono)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:0 48px}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:40;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+  margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));
+  padding-inline:max(16px,env(safe-area-inset-left,0px));
+}
+.topbar-inner{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto;min-width:0}
+.logo{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),#1b64be);color:#fff;font-family:var(--font-display);font-weight:700;font-size:15px}
+.brand h1{font-size:16px;font-weight:700;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.brand small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px;white-space:nowrap}
+.bar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface);white-space:nowrap}
+.badge .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.badge-live .dot{background:var(--good);box-shadow:0 0 0 0 rgba(10,172,35,.5);animation:pulse 2.2s infinite}
+.badge-demo .dot{background:var(--warn)}
+.badge-stale .dot{background:var(--serious)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(10,172,35,.5)}70%{box-shadow:0 0 0 6px rgba(10,172,35,0)}100%{box-shadow:0 0 0 0 rgba(10,172,35,0)}}
+.iconbtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--surface);
+  color:var(--fg);display:grid;place-items:center;cursor:pointer;font-size:15px;transition:.15s}
+.iconbtn:hover{background:var(--surface-2);border-color:var(--border-strong)}
+.iconbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spin{animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---------- 英雄区 ---------- */
+.hero{display:grid;grid-template-columns:1fr;gap:20px;padding-block:26px 6px}
+@media(min-width:900px){.hero{grid-template-columns:340px 1fr;gap:26px;align-items:stretch}}
+.hero-num{display:flex;flex-direction:column;gap:14px}
+.hero-label{font-size:12.5px;color:var(--muted);font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.hero-value{font-family:var(--font-display);font-weight:700;font-size:52px;line-height:1;letter-spacing:-.02em;font-variant-numeric:proportional-nums}
+.hero-value .dec{color:var(--muted);font-size:30px}
+.hero-chg{display:inline-flex;align-items:center;gap:7px;font-size:16px;font-weight:600;padding:6px 12px;border-radius:10px;width:fit-content}
+.chg-up{color:var(--up);background:var(--up-bg)}
+.chg-down{color:var(--down);background:var(--down-bg)}
+.chg-flat{color:var(--muted);background:var(--neutral-bg)}
+.hero-meta{color:var(--muted);font-size:12.5px}
+.hero-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.quick{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;min-width:0}
+.quick .k{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick .v{font-family:var(--font-display);font-size:19px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
+.quick .v small{font-size:12px;color:var(--muted);font-weight:500}
+
+/* ---------- 面板 / 卡片 ---------- */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.chart-head{display:flex;align-items:center;gap:12px;padding:16px 18px 0;flex-wrap:wrap}
+.chart-head h2{font-size:14.5px;font-weight:700;margin:0}
+.chart-head .sub{color:var(--muted);font-size:12px}
+.tabs{margin-left:auto;display:flex;gap:2px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:3px}
+.tab{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;cursor:pointer;font-family:inherit}
+.tab:hover{color:var(--fg)}
+.tab.active{background:var(--surface-3);color:var(--fg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:6px 18px 0}
+.legend .lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.legend .sw{width:14px;height:3px;border-radius:2px}
+.chart-box{position:relative;padding:12px 6px 6px}
+.chart-box svg{display:block;width:100%;height:auto}
+.chart-tip{position:absolute;pointer-events:none;background:var(--surface-3);border:1px solid var(--border-strong);
+  border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.6;display:none;z-index:5;min-width:150px;box-shadow:var(--shadow)}
+.chart-tip .tt-date{color:var(--muted);font-size:11px;margin-bottom:3px}
+.chart-tip .row{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.chart-tip .row .nm{color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.chart-tip .row b{font-variant-numeric:tabular-nums;font-weight:600}
+
+.section{padding-top:30px}
+.section-head{margin-bottom:14px}
+.section-head h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.section-head h2 .idx{font-family:var(--font-mono);font-size:12px;color:var(--accent);font-weight:600;letter-spacing:.06em}
+.section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:11px;min-width:0;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card-title .name{font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+.card-title .code{display:block;font-size:11px;color:var(--faint);margin-top:2px;letter-spacing:.04em}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;white-space:nowrap;flex:none}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;flex:none}
+.pill-good{color:var(--good);background:var(--good-bg)}
+.pill-good::before{background:var(--good)}
+.pill-warn{color:var(--warn-text);background:var(--warn-bg)}
+.pill-warn::before{background:var(--warn)}
+.pill-serious{color:var(--serious-text);background:var(--serious-bg)}
+.pill-serious::before{background:var(--serious)}
+.pill-crit{color:var(--crit-text);background:var(--crit-bg)}
+.pill-crit::before{background:var(--crit)}
+.pill-neutral{color:var(--neutral);background:var(--neutral-bg)}
+.pill-neutral::before{background:var(--neutral)}
+.card-value-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.card-value{font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1;letter-spacing:-.02em;font-variant-numeric:proportional-nums;white-space:nowrap}
+.card-value .unit{font-size:15px;color:var(--muted);font-weight:600;margin-left:2px}
+.card-spark{width:116px;height:42px;flex:none}
+.card-sub{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.delta{display:inline-flex;align-items:center;gap:3px;font-weight:600;padding:2px 7px;border-radius:6px;font-size:12px}
+.delta-up{color:var(--up);background:var(--up-bg)}
+.delta-down{color:var(--down);background:var(--down-bg)}
+.delta-flat{color:var(--neutral);background:var(--neutral-bg)}
+.card-intro{font-size:12.5px;color:var(--muted);margin:0;border-top:1px dashed var(--border);padding-top:10px}
+.card-assess{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.5;padding:9px 11px;border-radius:9px;background:var(--surface-2)}
+.card-assess .lv{width:7px;height:7px;border-radius:50%;margin-top:6px;flex:none}
+.card-assess b{font-weight:600}
+.card.editable .card-value{cursor:pointer;border-bottom:1px dashed var(--border-strong)}
+.card.editable .card-value:hover{color:var(--accent)}
+.manual-tag{font-size:10.5px;color:var(--serious-text);background:var(--serious-bg);padding:2px 7px;border-radius:6px;font-weight:600;white-space:nowrap}
+.src-note{font-size:11px;color:var(--faint);margin:0}
+
+/* ---------- 空态 / 提示条 / 弹层 ---------- */
+.banner{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;margin-bottom:16px;border:1px solid}
+.banner-warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent);color:var(--fg)}
+.banner-warn b{color:var(--warn-text)}
+.banner button{margin-left:auto;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);border-radius:8px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.banner button:hover{background:var(--surface-2)}
+.footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;line-height:1.7}
+.footer b{color:var(--fg)}
+.footer a{color:var(--accent);text-decoration:none}
+.footer a:hover{text-decoration:underline}
+
+dialog.modal{border:1px solid var(--border-strong);border-radius:16px;background:var(--surface);color:var(--fg);
+  padding:0;width:min(560px,calc(100vw - 32px));box-shadow:var(--shadow)}
+dialog.modal::backdrop{background:rgba(4,7,12,.6);backdrop-filter:blur(3px)}
+.modal-inner{padding:22px 24px}
+.modal-inner h2{margin:0 0 4px;font-size:17px}
+.modal-inner .m-sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;color:var(--muted)}
+.field input[type=text],.field input[type=url]{width:100%;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:9px;
+  color:var(--fg);padding:9px 12px;font-family:var(--font-mono);font-size:13px}
+.field input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.field .hint{font-size:11.5px;color:var(--faint);margin-top:6px;line-height:1.6}
+.field .hint code{background:var(--surface-2);padding:1px 5px;border-radius:5px;font-family:var(--font-mono);font-size:11px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.btn{border:1px solid var(--border-strong);background:var(--surface-2);color:var(--fg);border-radius:9px;padding:8px 16px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn:hover{background:var(--surface-3)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#2b7fd6}
+.conn-status{font-size:12.5px;margin-top:10px;padding:9px 11px;border-radius:9px;display:none}
+.conn-ok{display:block;background:var(--good-bg);color:var(--good)}
+.conn-err{display:block;background:var(--crit-bg);color:var(--crit-text)}
+kbd{background:var(--surface-3);border:1px solid var(--border-strong);border-radius:5px;padding:1px 6px;font-family:var(--font-mono);font-size:11px}
+
+@media(max-width:560px){
+  .hero-value{font-size:40px}
+  .hero-quick{grid-template-columns:repeat(3,1fr);gap:8px}
+  .quick{padding:10px}
+  .grid{grid-template-columns:1fr}
+  .brand h1{font-size:14.5px}
+  .card-spark{width:96px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">N1</div>
+      <div>
+        <h1>纳斯达克100 · 宏观与估值仪表盘</h1>
+        <small>Fed · 利率 · 通胀 · 就业 · 增长 · 估值</small>
+      </div>
+    </div>
+    <div class="bar-right">
+      <span class="badge badge-demo" id="srcBadge"><span class="dot"></span><span id="srcLabel">加载中…</span></span>
+      <span class="badge" id="timeBadge">—</span>
+      <button class="iconbtn" id="refreshBtn" title="刷新数据">⟳</button>
+      <button class="iconbtn" id="settingsBtn" title="数据源设置">⚙</button>
+      <button class="iconbtn" id="themeBtn" title="切换主题">◐</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="banner banner-warn" id="demoBanner" hidden>
+    <span>⚠️</span>
+    <span><b>当前显示示例数据（非实时）。</b> 点击右侧按钮启动/配置数据代理，即可获取 FRED 与 Nasdaq 官方实时数据。</span>
+    <button id="bannerSetup">去配置</button>
+  </div>
+
+  <!-- 英雄区 -->
+  <div class="hero">
+    <div class="hero-num">
+      <div>
+        <div class="hero-label">纳斯达克100指数</div>
+        <div class="hero-value" id="ndxPrice">—</div>
+        <div class="hero-chg chg-flat" id="ndxChg" style="display:inline-flex">—</div>
+        <div class="hero-meta" id="ndxMeta" style="margin-top:8px">—</div>
+      </div>
+      <div class="hero-quick" id="heroQuick"></div>
+    </div>
+    <div class="panel">
+      <div class="chart-head">
+        <div>
+          <h2>指数走势</h2>
+          <div class="sub" id="chartSub">纳斯达克100 收盘价</div>
+        </div>
+        <div class="tabs" id="rangeTabs">
+          <button class="tab" data-r="1m">1月</button>
+          <button class="tab" data-r="3m">3月</button>
+          <button class="tab" data-r="6m">6月</button>
+          <button class="tab active" data-r="1y">1年</button>
+          <button class="tab" data-r="5y">5年</button>
+          <button class="tab" data-r="all">全部</button>
+        </div>
+      </div>
+      <div class="legend" id="chartLegend"></div>
+      <div class="chart-box" id="mainChart"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2><span class="idx">01</span>宏观经济</h2>
+      <p>美联储货币政策、通胀、就业与增长的实时读数（来源：FRED，美国圣路易斯联储）</p>
+    </div>
+    <div class="grid" id="gridMacro"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2><span class="idx">02</span>利率与流动性</h2>
+      <p>无风险利率、期限利差与实际利率 —— 决定成长股估值折现率的直接变量</p>
+    </div>
+    <div class="grid" id="gridRates"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2><span class="idx">03</span>市场估值</h2>
+      <p>价格分位、回撤与均线偏离为免费可算信号；前瞻 PE / EPS 预期为手动录入（免费可靠来源受限，详见页脚说明）</p>
+    </div>
+    <div class="grid" id="gridVal"></div>
+  </div>
+
+  <div class="footer" id="footer"></div>
+</div>
+
+<dialog class="modal" id="settingsModal">
+  <div class="modal-inner">
+    <h2>数据源设置</h2>
+    <p class="m-sub">浏览器因跨域限制无法直连 FRED/Nasdaq，需一个本地或边缘数据代理。</p>
+    <div class="field">
+      <label for="proxyUrl">数据代理地址</label>
+      <input type="url" id="proxyUrl" placeholder="http://127.0.0.1:8787" spellcheck="false">
+      <div class="hint">
+        本地启动：在项目目录运行 <code>node proxy.mjs</code>（零依赖，端口 8787）。<br>
+        常驻部署：将 <code>worker.js</code> 部署到 Cloudflare Workers，把 Worker 地址填到这里。
+      </div>
+    </div>
+    <div class="conn-status" id="connStatus"></div>
+    <div class="modal-actions">
+      <button class="btn" id="testBtn">测试连接</button>
+      <button class="btn" id="cancelBtn">取消</button>
+      <button class="btn btn-primary" id="saveBtn">保存并刷新</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+/* ============================================================
+   纳斯达克100 宏观与估值仪表盘 —— 逻辑层
+   ============================================================ */
+'use strict';
+
+/* ---------- 工具 ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const fmtN = (v, d=2) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtInt = (v) => (v == null || !isFinite(v)) ? '—' : Math.round(v).toLocaleString('en-US');
+const fmtSigned = (v, d=2) => (v == null || !isFinite(v)) ? '—' : (v>0?'+':'') + Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pctDelta = (a,b) => (b==null||a==null||!b) ? null : (a/b-1)*100;
+
+/* ---------- 序列读取 ---------- */
+const lastOf = (a) => (a && a.length ? a[a.length-1][1] : null);
+const dateOf = (a) => (a && a.length ? a[a.length-1][0] : null);
+// idxBack: 往前数第 n 个（1=上期）；periods: 计算同比/环比需要的期数
+const valBack = (a, n) => (a && a.length > n ? a[a.length-1-n][1] : null);
+const yoy = (a, periods) => { const c = lastOf(a), p = valBack(a, periods); return p ? (c/p-1)*100 : null; };
+const momDiff = (a) => { const c = lastOf(a), p = valBack(a,1); return (c!=null&&p!=null) ? c-p : null; };
+
+/* ---------- 派生统计 ---------- */
+function computeStats(data){
+  const s = data.series || {};
+  const ndxLive = data.ndx || null;
+  const ndxSeries = s.NASDAQ100 || null;
+  const ndxPrice = (ndxLive && ndxLive.price != null) ? ndxLive.price : lastOf(ndxSeries);
+  const cpiYoy = yoy(s.CPIAUCSL, 12);
+  const pceYoy = yoy(s.PCEPILFE, 12);
+  const us10y = lastOf(s.DGS10);
+
+  let drawdown52 = null, percentile5 = null, ma200dev = null;
+  if (ndxSeries && ndxSeries.length){
+    const n = ndxSeries.length;
+    const win52 = ndxSeries.slice(Math.max(0,n-252));
+    const hi52 = Math.max(...win52.map(r=>r[1]));
+    if (hi52) drawdown52 = (lastOf(ndxSeries)/hi52 - 1)*100;
+    const win5 = ndxSeries.slice(Math.max(0,n-1260));
+    if (win5.length>20){ const cur = lastOf(win5); const less = win5.filter(r=>r[1]<cur).length; percentile5 = less/win5.length*100; }
+    const win200 = ndxSeries.slice(Math.max(0,n-200));
+    if (win200.length>=150){ const ma = win200.reduce((a,r)=>a+r[1],0)/win200.length; if (ma) ma200dev = (lastOf(win200)/ma-1)*100; }
+  }
+  const realYield = (us10y!=null && cpiYoy!=null) ? us10y - cpiYoy : null;
+  const fed6m = (s.DFF && s.DFF.length>126) ? (lastOf(s.DFF) - valBack(s.DFF,126)) : null;
+
+  return {
+    ndxPrice, ndxLive, ndxSeries,
+    fed: lastOf(s.DFF), fedUpper: lastOf(s.DFEDTARU), fedLower: lastOf(s.DFEDTARL), fed6m,
+    us10y, spread: lastOf(s.T10Y2Y), breakeven: lastOf(s.T10YIE), realYield,
+    cpiYoy, pceYoy, unrate: lastOf(s.UNRATE),
+    payrollsMom: momDiff(s.PAYEMS), payrollsYoy: yoy(s.PAYEMS,12),
+    gdpYoy: yoy(s.GDPC1,4),
+    drawdown52, percentile5, ma200dev,
+    cpiDate: dateOf(s.CPIAUCSL), pceDate: dateOf(s.PCEPILFE), payrollDate: dateOf(s.PAYEMS),
+    gdpDate: dateOf(s.GDPC1), unrateDate: dateOf(s.UNRATE),
+  };
+}
+
+/* ---------- 评价引擎 ---------- */
+// level: good | warn | serious | crit | neutral
+function assess(st){
+  const out = {};
+  // 美联储利率
+  const f = st.fed;
+  let fedLv='neutral', fedTxt;
+  if (f == null){ fedTxt='数据不可用。'; }
+  else {
+    fedLv = f>=5 ? 'serious' : f>=3.5 ? 'warn' : f>=1.5 ? 'neutral' : 'good';
+    const dir = st.fed6m==null ? '' : (st.fed6m>0.25 ? '，处于加息周期' : st.fed6m<-0.25 ? '，处于降息周期' : '，近期维持不变');
+    fedTxt = `利率 ${f.toFixed(2)}%，${f>=5?'高位、显著压制估值':f>=3.5?'中性偏紧':'相对宽松，利好成长股'}${dir}。`;
+  }
+  out.fedfunds = { level: fedLv, text: fedTxt };
+
+  // 10Y
+  const y = st.us10y;
+  let yLv='neutral', yTxt;
+  if (y==null) yTxt='数据不可用。';
+  else {
+    yLv = y>=4.5?'serious':y>=3.5?'warn':y>=2.5?'neutral':'good';
+    yTxt = `10Y 报 ${y.toFixed(2)}%，${y>=4.5?'处于高位，成长股估值承压':y>=3.5?'中性偏高':'对科技股估值较友好'}。${st.realYield!=null?`实际利率约 ${st.realYield.toFixed(2)}%。`:''}`;
+  }
+  out.us10y = { level: yLv, text: yTxt };
+
+  // CPI
+  const c = st.cpiYoy;
+  out.cpi = c==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: c>=4?'crit':c>=3?'serious':c>=2?'warn':'good',
+    text: `CPI 同比 ${c.toFixed(1)}%，${c>=4?'通胀偏高，制约降息':c>=3?'高于 2% 目标':c>=2?'温和、接近目标':'低于 2% 目标'}。`
+  };
+  // 核心PCE
+  const p = st.pceYoy;
+  out.corepce = p==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: p>=3.5?'crit':p>=2.8?'serious':p>=2.2?'warn':'good',
+    text: `核心 PCE 同比 ${p.toFixed(1)}%，${p>=3.5?'显著高于 2% 目标':p>=2.8?'偏高，降息受阻':p>=2.2?'接近目标':'符合/低于目标'}。`
+  };
+  // 非农
+  const pm = st.payrollsMom;
+  out.payrolls = pm==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: pm>=250?'good':pm>=100?'neutral':pm>=0?'warn':'crit',
+    text: `上月新增非农 ${pm>0?'+':''}${(pm).toFixed(0)} 千人（${(pm/10).toFixed(1)} 万），${pm>=250?'就业强劲':pm>=100?'就业稳健':pm>=0?'就业放缓':'就业萎缩，衰退风险上升'}。`
+  };
+  // 失业率
+  const u = st.unrate;
+  out.unemployment = u==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: u<3.8?'good':u<=4.5?'neutral':u<=5.5?'warn':'crit',
+    text: `失业率 ${u.toFixed(1)}%，${u<3.8?'劳动力市场偏紧':u<=4.5?'接近充分就业':'失业上行，需警惕'}。`
+  };
+  // GDP
+  const g = st.gdpYoy;
+  out.gdp = g==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: g>=3.5?'good':g>=2?'neutral':g>=1?'warn':'crit',
+    text: `实际 GDP 同比 ${g.toFixed(1)}%，${g>=3.5?'增长强劲':g>=2?'增长稳健':g>=1?'增长温和':'增长疲弱'}。`
+  };
+  // 利差
+  const sp = st.spread;
+  out.spread = sp==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: sp<0?'crit':sp<0.5?'serious':sp<1.5?'neutral':'good',
+    text: `10Y-2Y 利差 ${sp.toFixed(2)}%，${sp<0?'已倒挂（历史性衰退领先信号）':sp<0.5?'接近倒挂':sp<1.5?'正常区间':'曲线陡峭、经济预期乐观'}。`
+  };
+  // 实际利率
+  const r = st.realYield;
+  out.realyield = r==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: r>=2?'serious':r>=0.5?'warn':r>=0?'neutral':'good',
+    text: `实际利率 ${r.toFixed(2)}%，${r>=2?'处于高位，金融条件偏紧':r>=0.5?'中性':'实际利率为负/偏低，流动性宽松'}。`
+  };
+  // 盈亏平衡通胀
+  const b = st.breakeven;
+  out.breakeven = b==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: b>=3?'serious':b>=2.2?'neutral':'good',
+    text: `10Y 盈亏平衡通胀 ${b.toFixed(2)}%，市场预期未来十年平均通胀 ${b>=3?'偏高':b>=2.2?'温和（约 2% 目标附近）':'偏低'}。`
+  };
+  // 分位
+  const q = st.percentile5;
+  out.percentile = q==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: q>=90?'crit':q>=70?'serious':q>=30?'neutral':'good',
+    text: `当前点位处于过去 5 年约 ${q.toFixed(0)}% 分位，${q>=90?'历史高位、偏贵':q>=70?'偏高区间':q>=30?'中位区间':'低位区间、相对便宜'}（价格口径，非 PE 分位）。`
+  };
+  // 回撤
+  const d = st.drawdown52;
+  out.drawdown = d==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: d<=-20?'crit':d<=-10?'serious':d<=-3?'warn':'neutral',
+    text: `距 52 周高点 ${d.toFixed(1)}%，${d<=-20?'深度回调':d<=-10?'明显回调':d<=-3?'小幅回调':'接近历史高位'}。`
+  };
+  // 均线偏离
+  const m = st.ma200dev;
+  out.ma200 = m==null ? {level:'neutral',text:'数据不可用。'} : {
+    level: m>=15?'serious':m>=5?'warn':m>=-5?'neutral':m>=-15?'warn':'good',
+    text: `较 200 日均线 ${m>0?'+':''}${m.toFixed(1)}%，${m>=15?'明显过热':m>=5?'趋势偏强':m>=-5?'处于中期中枢':m>=-15?'趋势偏弱':'深度超卖'}。`
+  };
+  return out;
+}
+
+function assessManual(id, v){
+  if (v == null) return {level:'neutral', tag:'待录入', text:'点击数值录入，即可自动给出评价。'};
+  if (id === 'fwdpe') return v>=30?{level:'crit',tag:'高估',text:`前瞻 PE ${v}，高估区间，需强劲盈利兑现支撑。`}:v>=25?{level:'serious',tag:'偏贵',text:`前瞻 PE ${v}，偏贵。`}:v>=20?{level:'neutral',tag:'合理',text:`前瞻 PE ${v}，估值合理。`}:{level:'good',tag:'便宜',text:`前瞻 PE ${v}，相对便宜。`};
+  if (id === 'epsgrowth') return v>=20?{level:'good',tag:'强劲',text:`EPS 预期增速 ${v}%，盈利动能强劲。`}:v>=10?{level:'neutral',tag:'稳健',text:`EPS 预期增速 ${v}%，稳健。`}:v>=0?{level:'warn',tag:'温和',text:`EPS 预期增速 ${v}%，温和，估值扩张空间有限。`}:{level:'crit',tag:'收缩',text:`EPS 预期增速 ${v}%，盈利收缩，警惕戴维斯双杀。`};
+  if (id === 'earningsrev') return v>1?{level:'good',tag:'上调',text:`盈利预期上调 ${v}%，分析师信心增强。`}:v>=-1?{level:'neutral',tag:'持平',text:`盈利预期近持平（${v}%），方向不明。`}:{level:'crit',tag:'下调',text:`盈利预期下调 ${v}%，基本面转弱预警。`};
+  return {level:'neutral',tag:'',text:''};
+}
+
+// 每个指标的简短状态标签（用于卡片右上角 pill）
+function tagOf(id, st){
+  const f=st.fed, y=st.us10y, c=st.cpiYoy, p=st.pceYoy, pm=st.payrollsMom, u=st.unrate,
+        g=st.gdpYoy, sp=st.spread, r=st.realYield, b=st.breakeven, q=st.percentile5,
+        d=st.drawdown52, m=st.ma200dev;
+  switch(id){
+    case 'fedfunds': return f==null?'—':(f>=5?'高利率':f>=3.5?'中性偏紧':'宽松');
+    case 'us10y': return y==null?'—':(y>=4.5?'高位':y>=3.5?'偏高':y>=2.5?'中性':'偏低');
+    case 'cpi': return c==null?'—':(c>=4?'高通胀':c>=3?'高于目标':c>=2?'接近目标':'低于目标');
+    case 'corepce': return p==null?'—':(p>=3.5?'高通胀':p>=2.8?'偏高':p>=2.2?'接近目标':'达标');
+    case 'payrolls': return pm==null?'—':(pm>=250?'强劲':pm>=100?'稳健':pm>=0?'放缓':'萎缩');
+    case 'unemployment': return u==null?'—':(u<3.8?'偏紧':u<=4.5?'充分就业':u<=5.5?'上行':'疲弱');
+    case 'gdp': return g==null?'—':(g>=3.5?'强劲':g>=2?'稳健':g>=1?'温和':'疲弱');
+    case 'spread': return sp==null?'—':(sp<0?'倒挂':sp<0.5?'接近倒挂':sp<1.5?'正常':'陡峭');
+    case 'realyield': return r==null?'—':(r>=2?'偏高':r>=0.5?'中性':r>=0?'偏低':'负值');
+    case 'breakeven': return b==null?'—':(b>=3?'偏高':b>=2.2?'温和':'偏低');
+    case 'percentile': return q==null?'—':(q>=90?'历史高位':q>=70?'偏高':q>=30?'中位':'低位');
+    case 'drawdown': return d==null?'—':(d<=-20?'深回调':d<=-10?'回调':d<=-3?'小幅回调':'近高位');
+    case 'ma200': return m==null?'—':(m>=15?'过热':m>=5?'偏强':m>=-5?'中枢':m>=-15?'偏弱':'超卖');
+    default: return '';
+  }
+}
+
+/* ---------- 指标配置 ---------- */
+function metricConfigs(st){
+  const A = assess(st);
+  const sparkDaily = (id, n=252) => (stRaw(id)||[]).slice(-n).map(r=>r[1]);
+  return {
+    macro: [
+      { id:'fedfunds', name:'美联储利率', code:'DFF', unit:'%', fmt:2,
+        value: st.fed, spark: sparkDaily('DFF'),
+        sub: st.fedUpper!=null ? `目标区间 ${fmtN(st.fedLower)}%–${fmtN(st.fedUpper)}%` : '有效联邦基金利率',
+        intro:'美联储隔夜基准利率，全球资产定价的锚。加息收紧流动性、压制高估值成长股；降息反之。',
+        assess: A.fedfunds },
+      { id:'cpi', name:'CPI 同比', code:'CPIAUCSL', unit:'%', fmt:1,
+        value: st.cpiYoy, spark: sparkDaily('CPIAUCSL', 36),
+        sub: st.cpiDate ? `数据月 ${st.cpiDate} · 目标 2%` : '同比',
+        intro:'美国消费者价格指数同比，衡量整体通胀水平。',
+        assess: A.cpi },
+      { id:'corepce', name:'核心 PCE 同比', code:'PCEPILFE', unit:'%', fmt:1,
+        value: st.pceYoy, spark: sparkDaily('PCEPILFE', 36),
+        sub: st.pceDate ? `数据月 ${st.pceDate} · 美联储目标 2%` : '同比',
+        intro:'剔除食品能源的 PCE 同比，是美联储最看重的通胀指标。',
+        assess: A.corepce },
+      { id:'payrolls', name:'非农就业（月度新增）', code:'PAYEMS', unit:'千', fmt:0,
+        value: st.payrollsMom, spark: sparkDaily('PAYEMS', 36).map((v,i,arr)=> i? v-arr[i-1] : 0),
+        sub: st.payrollDate ? `数据月 ${st.payrollDate} · 约 ${(st.payrollsMom/10).toFixed(1)} 万` : '环比',
+        intro:'每月新增非农就业人数，衡量劳动力市场冷热。强就业支撑消费，但可能推迟降息。',
+        assess: A.payrolls },
+      { id:'unemployment', name:'失业率', code:'UNRATE', unit:'%', fmt:1,
+        value: st.unrate, spark: sparkDaily('UNRATE', 36),
+        sub: st.unrateDate ? `数据月 ${st.unrateDate} · 自然失业率约 4%` : '水平值',
+        intro:'劳动参与人口中的失业占比。接近或低于自然失业率通常视为充分就业。',
+        assess: A.unemployment },
+      { id:'gdp', name:'实际 GDP 同比', code:'GDPC1', unit:'%', fmt:1,
+        value: st.gdpYoy, spark: sparkDaily('GDPC1', 20),
+        sub: st.gdpDate ? `数据季 ${st.gdpDate} · 同比` : '同比',
+        intro:'美国实际 GDP 同比增速，衡量经济整体动能。',
+        assess: A.gdp },
+    ],
+    rates: [
+      { id:'us10y', name:'美国 10 年期国债收益率', code:'DGS10', unit:'%', fmt:2,
+        value: st.us10y, spark: sparkDaily('DGS10'),
+        sub: '无风险利率基准',
+        intro:'无风险利率，成长股估值的折现率分母。10Y 上行 → 远期现金流现值下降 → 高估值科技股承压。',
+        assess: A.us10y },
+      { id:'spread', name:'10Y-2Y 期限利差', code:'T10Y2Y', unit:'%', fmt:2,
+        value: st.spread, spark: sparkDaily('T10Y2Y'),
+        sub: '衰退领先信号',
+        intro:'长短期国债利差。倒挂（负值）历来是衰退的领先信号，转正往往意味着周期切换。',
+        assess: A.spread },
+      { id:'realyield', name:'实际利率', code:'10Y−CPI', unit:'%', fmt:2,
+        value: st.realYield, spark: sparkDaily('DGS10').map(v=> v - (st.cpiYoy ?? 0)),
+        sub: '10Y 名义 − CPI 同比',
+        intro:'名义利率减去通胀，衡量资金真实成本。实际利率越高，金融条件越紧、对估值压制越大。',
+        assess: A.realyield },
+      { id:'breakeven', name:'10Y 盈亏平衡通胀', code:'T10YIE', unit:'%', fmt:2,
+        value: st.breakeven, spark: sparkDaily('T10YIE'),
+        sub: '市场隐含通胀预期',
+        intro:'由 TIPS 与普通国债利差得出的通胀预期，反映市场对未来十年平均通胀的定价。',
+        assess: A.breakeven },
+    ],
+    val: [
+      { id:'percentile', name:'价格历史分位（5年）', code:'NASDAQ100', unit:'%', fmt:0,
+        value: st.percentile5, spark: sparkDaily('NASDAQ100'),
+        sub: '当前点位在过去 5 年区间的位置',
+        intro:'价格口径的估值分位：指数点位越接近历史高位，越「贵」。注意这不是 PE 分位。',
+        assess: A.percentile },
+      { id:'drawdown', name:'距 52 周高点回撤', code:'NASDAQ100', unit:'%', fmt:1,
+        value: st.drawdown52, spark: sparkDaily('NASDAQ100', 252).map((v,i,arr)=> pctDelta(v, Math.max(...arr.slice(0,i+1)))),
+        sub: '衡量回调深度',
+        intro:'距离过去一年最高点的跌幅。回撤越深，风险释放越充分，也可能是趋势转弱的信号。',
+        assess: A.drawdown },
+      { id:'ma200', name:'200 日均线偏离', code:'NASDAQ100', unit:'%', fmt:1,
+        value: st.ma200dev, spark: sparkDaily('NASDAQ100'),
+        sub: '价格相对 200 日均线',
+        intro:'价格相对 200 日均线的偏离度，衡量中期趋势强弱与超买超卖。',
+        assess: A.ma200 },
+    ],
+  };
+}
+// 原始序列全局引用（供 spark 取数）
+let stRaw = () => [];
+
+/* ---------- 手动估值指标 ---------- */
+const MANUAL = [
+  { id:'fwdpe', name:'前瞻市盈率 (Forward P/E)', unit:'×', fmt:1, placeholder:'如 27.5',
+    intro:'纳斯达克100 未来 12 个月预期市盈率。>25 通常偏贵，<20 相对便宜。', src:'来源建议：彭博 / 券商研报 / Nasdaq 官方' },
+  { id:'epsgrowth', name:'EPS 预期增速（未来 12M）', unit:'%', fmt:1, placeholder:'如 18.0',
+    intro:'成分股未来 12 个月 EPS 同比预期增速，盈利是牛市能否持续的最终支撑。', src:'来源建议：FactSet / 券商研报' },
+  { id:'earningsrev', name:'盈利预期变化（近 1-3 月）', unit:'%', fmt:1, placeholder:'如 2.5',
+    intro:'分析师对成分股盈利预期的近期修正方向。持续上调 = 基本面信心增强。', src:'来源建议：FactSet / 彭博' },
+];
+
+/* ---------- 示例数据生成（确定性伪随机） ---------- */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function genSeries(anchor, vol, n, seed, trend=0){
+  const rnd = mulberry32(seed); const out=[]; let v = anchor*(1 - trend*(n/2));
+  for (let i=0;i<n;i++){
+    v = v*(1 + (rnd()-0.5)*vol + trend) + (anchor - v)*0.02; // 均值回归
+    out.push(v);
+  }
+  // 缩放使末端=anchor
+  const scale = anchor/out[out.length-1];
+  return out.map(x=>x*scale);
+}
+function buildDemo(){
+  const now = new Date();
+  const days=(n)=>{ const a=[]; for(let i=n-1;i>=0;i--){ const d=new Date(now); d.setDate(d.getDate()-i); a.push(d.toISOString().slice(0,10)); } return a; };
+  const months=(n)=>{ const a=[]; for(let i=n-1;i>=0;i--){ const d=new Date(now.getFullYear(), now.getMonth()-i, 1); a.push(d.toISOString().slice(0,10)); } return a; };
+  const quarters=(n)=>{ const a=[]; for(let i=n-1;i>=0;i--){ const d=new Date(now.getFullYear(), now.getMonth()-i*3, 1); a.push(d.toISOString().slice(0,10)); } return a; };
+  const pair=(dates,vals)=>dates.map((d,i)=>[d, Math.round(vals[i]*100)/100]);
+  const series = {
+    DFF: pair(days(520), genSeries(4.33, .004, 520, 11)),
+    DFEDTARU: pair(days(520), genSeries(4.50, .003, 520, 13)),
+    DFEDTARL: pair(days(520), genSeries(4.25, .003, 520, 13)),
+    DGS10: pair(days(520), genSeries(4.31, .012, 520, 21)),
+    T10Y2Y: pair(days(520), genSeries(0.42, .04, 520, 31)),
+    T10YIE: pair(days(520), genSeries(2.31, .008, 520, 41)),
+    NASDAQ100: pair(days(1500), genSeries(26895, .014, 1500, 51, .0002)),
+    CPIAUCSL: pair(months(120), genSeries(322.4, .002, 120, 61)),
+    PCEPILFE: pair(months(120), genSeries(124.1, .0015, 120, 71)),
+    PAYEMS: pair(months(120), genSeries(159800, .0012, 120, 81)),
+    UNRATE: pair(months(120), genSeries(4.2, .02, 120, 91)),
+    GDPC1: pair(quarters(80), genSeries(23410, .006, 80, 101, .0015)),
+  };
+  return {
+    ok:true, generated: new Date().toISOString(), source:'示例数据（非实时）',
+    ndx:{ price:26895.39, change:-715.60, pct:-2.59, delta:'down', prevClose:27610.99, dayRange:'26,791.54 - 27,274.09', lastTrade:'示例', marketStatus:'Closed' },
+    series,
+  };
+}
+
+/* ---------- SVG 绘制 ---------- */
+function sparkSVG(data, color, w=116, h=42){
+  if (!data || data.length<2 || data.some(v=>v==null || !isFinite(v))) return '<div style="height:42px"></div>';
+  const min=Math.min(...data), max=Math.max(...data), range=(max-min)||1;
+  const pad=2, pts = data.map((v,i)=>[i/(data.length-1)*(w-2*pad)+pad, h-pad-(v-min)/range*(h-2*pad)]);
+  const line = pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+' '+p[1].toFixed(2)).join('');
+  const area = line + `L${pts[pts.length-1][0].toFixed(2)} ${h} L${pts[0][0].toFixed(2)} ${h} Z`;
+  const last = pts[pts.length-1];
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${area}" fill="${color}" opacity="0.10"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0].toFixed(2)}" cy="${last[1].toFixed(2)}" r="3.5" fill="${color}" stroke="var(--surface)" stroke-width="2"/>
+  </svg>`;
+}
+
+function mainChart(container, seriesList, rangeKey){
+  // seriesList: [{name, color, data:[[date,val],...]}]
+  container.innerHTML='';
+  const W=900, H=300, m={t:16,r:14,b:26,l:54};
+  const nDays={ '1m':22,'3m':66,'6m':132,'1y':252,'5y':1260,'all':Infinity }[rangeKey];
+  const sliced = seriesList.map(s=>({ ...s, data: s.data.slice(-nDays) }));
+  const allVals = sliced.flatMap(s=>s.data.map(d=>d[1]));
+  if (!allVals.length){ container.innerHTML='<p style="color:var(--muted);padding:20px;text-align:center">暂无数据</p>'; return; }
+  let min=Math.min(...allVals), max=Math.max(...allVals);
+  const rng=(max-min)||1; min-=rng*0.06; max+=rng*0.06;
+  const x = i => m.l + (i/(sliced[0].data.length-1))*(W-m.l-m.r);
+  const y = v => m.t + (1-(v-min)/(max-min))*(H-m.t-m.b);
+  const gridN=4, ticks=[];
+  for(let g=0;g<=gridN;g++){ const v=min+(max-min)*g/gridN; ticks.push({v,y:y(v)}); }
+
+  const parts=[];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%" role="img">`);
+  // 网格 + y 轴刻度
+  ticks.forEach((t,i)=>{ if(i===0||i===gridN) return;
+    parts.push(`<line x1="${m.l}" y1="${t.y}" x2="${W-m.r}" y2="${t.y}" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+    parts.push(`<text x="${m.l-8}" y="${t.y+3.5}" text-anchor="end" font-size="10.5" fill="var(--muted)" font-family="var(--font-mono)">${fmtCompact(t.v)}</text>`);
+  });
+  // x 轴日期刻度（5个）
+  const dates = sliced[0].data.map(d=>d[0]);
+  for(let i=0;i<=4;i++){ const idx=Math.round(i/4*(dates.length-1)); const d=dates[idx];
+    parts.push(`<text x="${x(idx)}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="var(--font-mono)">${d.slice(0,7)}</text>`);
+  }
+  // 各序列
+  sliced.forEach((s,si)=>{
+    const pts = s.data.map((d,i)=>[x(i),y(d[1])]);
+    const line = pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+    if (si===0) parts.push(`<path d="${line}L${pts[pts.length-1][0].toFixed(1)} ${y(min)} L${pts[0][0].toFixed(1)} ${y(min)} Z" fill="${s.color}" opacity="0.09"/>`);
+    parts.push(`<path d="${line}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`);
+    const e=pts[pts.length-1];
+    parts.push(`<circle cx="${e[0]}" cy="${e[1]}" r="3.5" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`);
+    parts.push(`<text x="${e[0]+8}" y="${e[1]+4}" font-size="11" font-weight="600" fill="var(--muted)">${s.name} ${fmtN(s.data[s.data.length-1][1], s.digits??0)}</text>`);
+  });
+  parts.push('</svg>');
+
+  // 图例
+  $('#chartLegend').innerHTML = sliced.map(s=>`<span class="lg"><span class="sw" style="background:${s.color}"></span>${s.name}</span>`).join('');
+
+  const wrapper=document.createElement('div');
+  wrapper.style.position='relative';
+  wrapper.innerHTML = parts.join('');
+  const tip=document.createElement('div');
+  tip.className='chart-tip';
+  wrapper.appendChild(tip);
+  const svg=wrapper.querySelector('svg');
+  svg.style.overflow='visible';
+
+  // 悬停十字线 + 提示
+  const overlay=document.createElement('div');
+  overlay.style.cssText='position:absolute;inset:0;';
+  wrapper.appendChild(overlay);
+  overlay.addEventListener('mousemove',(ev)=>{
+    const rect=svg.getBoundingClientRect();
+    const px=(ev.clientX-rect.left)/rect.width*W;
+    const idx=Math.round((px-m.l)/(W-m.l-m.r)*(sliced[0].data.length-1));
+    if (idx<0||idx>=sliced[0].data.length){ tip.style.display='none'; return; }
+    const cx=x(idx);
+    const rows=sliced.map(s=>{
+      const d=s.data[idx]; if(!d) return '';
+      return `<div class="row"><span class="nm"><span class="sw" style="background:${s.color};width:8px;height:8px;border-radius:2px"></span>${s.name}</span><b>${fmtN(d[1], s.digits??0)}</b></div>`;
+    }).join('');
+    tip.innerHTML=`<div class="tt-date">${sliced[0].data[idx][0]}</div>${rows}`;
+    tip.style.display='block';
+    const scaleX = rect.width / W;
+    const tw = tip.offsetWidth;
+    let tx = cx * scaleX + 14;
+    if (tx + tw > rect.width - 8) tx = cx * scaleX - tw - 14;
+    tip.style.left = tx + 'px';
+    tip.style.top = '8px';
+    // 十字线
+    svg.querySelectorAll('.cross').forEach(e=>e.remove());
+    const ns='http://www.w3.org/2000/svg';
+    const ln=document.createElementNS(ns,'line');
+    ln.setAttribute('x1',cx); ln.setAttribute('x2',cx); ln.setAttribute('y1',m.t); ln.setAttribute('y2',H-m.b);
+    ln.setAttribute('stroke','var(--muted)'); ln.setAttribute('stroke-width','1'); ln.setAttribute('stroke-dasharray','3 3');
+    ln.setAttribute('class','cross'); svg.appendChild(ln);
+    const dot=document.createElementNS(ns,'circle');
+    dot.setAttribute('cx',cx); dot.setAttribute('cy',y(sliced[0].data[idx][1])); dot.setAttribute('r','3.5');
+    dot.setAttribute('fill','var(--series-1)'); dot.setAttribute('stroke','var(--surface)'); dot.setAttribute('stroke-width','2');
+    dot.setAttribute('class','cross'); svg.appendChild(dot);
+  });
+  overlay.addEventListener('mouseleave',()=>{ tip.style.display='none'; svg.querySelectorAll('.cross').forEach(e=>e.remove()); });
+  container.appendChild(wrapper);
+}
+function fmtCompact(v){
+  const a=Math.abs(v);
+  if (a>=10000) return (v/1000).toFixed(1)+'k';
+  if (a>=1000) return (v/1000).toFixed(2)+'k';
+  if (a>=100) return v.toFixed(0);
+  return v.toFixed(1);
+}
+
+/* ---------- 卡片渲染 ---------- */
+function renderCard(cfg, opts={}){
+  const a = cfg.assess || {level:'neutral',text:''};
+  const lvClass = ['good','warn','serious','crit','neutral'].includes(a.level)? a.level : 'neutral';
+  const valueStr = cfg.value==null ? '—' : fmtN(cfg.value, cfg.fmt ?? 1);
+  const deltaHtml = opts.delta ? opts.delta : '';
+  const spark = cfg.spark && cfg.spark.length>1 ? sparkSVG(cfg.spark, 'var(--accent)') : '<div style="height:42px"></div>';
+  return `<article class="card ${opts.editable?'editable':''}" data-id="${esc(cfg.id)}">
+    <div class="card-head">
+      <div class="card-title"><span class="name">${esc(cfg.name)}</span><span class="code">${esc(cfg.code)}</span></div>
+      ${opts.manualTag ? `<span class="manual-tag">手动</span>` : `<span class="pill pill-${lvClass}">${esc(cfg.tag || pillLabel(lvClass))}</span>`}
+    </div>
+    <div class="card-value-row">
+      <div class="card-value" ${opts.editable?'title="点击编辑"':''}>${valueStr}<span class="unit">${esc(cfg.unit||'')}</span></div>
+      <div class="card-spark">${spark}</div>
+    </div>
+    <div class="card-sub">${deltaHtml}${esc(cfg.sub||'')}</div>
+    <p class="card-intro">${esc(cfg.intro||'')}</p>
+    <div class="card-assess"><span class="lv" style="background:var(--${lvClass==='neutral'?'neutral':lvClass})"></span><span>${a.text}</span></div>
+    ${opts.srcNote?`<p class="src-note">${esc(opts.srcNote)}</p>`:''}
+  </article>`;
+}
+function pillLabel(lv){ return {good:'偏利好',warn:'留意',serious:'偏紧',crit:'警示',neutral:'中性'}[lv]||'中性'; }
+
+function render(){
+  const st = computeStats(DATA);
+  stRaw = (id) => (DATA && DATA.series ? (DATA.series[id] || []) : []);
+  const A = assess(st);
+  const cfg = metricConfigs(st);
+  cfg.macro.forEach(c=>c.tag = tagOf(c.id, st));
+  cfg.rates.forEach(c=>c.tag = tagOf(c.id, st));
+  cfg.val.forEach(c=>c.tag = tagOf(c.id, st));
+
+  // 英雄区
+  const price = st.ndxPrice;
+  const chgEl = $('#ndxChg');
+  if (price==null){ $('#ndxPrice').textContent='—'; chgEl.textContent='—'; chgEl.className='hero-chg chg-flat'; }
+  else {
+    const pct = st.ndxLive && st.ndxLive.pct!=null ? st.ndxLive.pct : null;
+    const chg = st.ndxLive && st.ndxLive.change!=null ? st.ndxLive.change : null;
+    $('#ndxPrice').innerHTML = fmtInt(price);
+    if (pct!=null && chg!=null){
+      const up = chg>=0;
+      chgEl.className = 'hero-chg ' + (up?'chg-up':'chg-down');
+      chgEl.innerHTML = `${up?'▲':'▼'} ${up?'+':''}${fmtN(pct,2)}%　${up?'+':''}${fmtN(chg,2)}`;
+    }
+    const status = st.ndxLive?.marketStatus ? (st.ndxLive.marketStatus==='Closed'?'已收盘':'交易中') : '';
+    $('#ndxMeta').textContent = st.ndxLive?.lastTrade ? `${st.ndxLive.lastTrade} · ${status}` : '最近收盘';
+  }
+  // 快速指标
+  $('#heroQuick').innerHTML = [
+    ['距52周高点', st.drawdown52==null?'—':fmtN(st.drawdown52,1)+'%'],
+    ['5年价格分位', st.percentile5==null?'—':fmtN(st.percentile5,0)+'%'],
+    ['实际利率', st.realYield==null?'—':fmtN(st.realYield,2)+'%'],
+  ].map(([k,v])=>`<div class="quick"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+
+  // 主图
+  if (st.ndxSeries && st.ndxSeries.length>5){
+    const priceS = { name:'纳斯达克100', color:'var(--series-1)', data: st.ndxSeries, digits:0 };
+    const ma200 = (()=>{ const a=st.ndxSeries; const out=[]; let sum=0; for(let i=0;i<a.length;i++){ sum+=a[i][1]; if(i>=200) sum-=a[i-200][1]; if(i>=199) out.push([a[i][0], Math.round(sum/200*100)/100]); } return out; })();
+    const maS = { name:'200日均线', color:'var(--series-2)', data: ma200, digits:0 };
+    mainChart($('#mainChart'), [priceS, maS], currentRange);
+  }
+
+  // 卡片
+  $('#gridMacro').innerHTML = cfg.macro.map(c=>renderCard(c)).join('');
+  $('#gridRates').innerHTML = cfg.rates.map(c=>renderCard(c)).join('');
+  $('#gridVal').innerHTML = cfg.val.map(c=>renderCard(c)).join('') + MANUAL.map(m=>renderManualCard(m)).join('');
+  bindManualEditors();
+}
+
+function renderManualCard(m){
+  const v = manualValues[m.id];
+  const a = assessManual(m.id, v);
+  const lvClass = ['good','warn','serious','crit','neutral'].includes(a.level)? a.level : 'neutral';
+  const valueStr = v==null ? '—' : fmtN(v, m.fmt);
+  return `<article class="card editable" data-id="${esc(m.id)}">
+    <div class="card-head">
+      <div class="card-title"><span class="name">${esc(m.name)}</span><span class="code">手动录入</span></div>
+      <span class="pill pill-${lvClass}">${esc(a.tag || '待录入')}</span>
+    </div>
+    <div class="card-value-row">
+      <div class="card-value" title="点击编辑" data-mid="${esc(m.id)}">${valueStr}<span class="unit">${esc(m.unit)}</span></div>
+      <div class="card-spark" style="display:grid;place-items:center;font-size:22px;color:var(--faint)">✎</div>
+    </div>
+    <div class="card-sub">点击数值即可录入（保存于本机浏览器）</div>
+    <p class="card-intro">${esc(m.intro)}</p>
+    <div class="card-assess"><span class="lv" style="background:var(--${lvClass==='neutral'?'neutral':lvClass})"></span><span>${a.text}</span></div>
+    <p class="src-note">${esc(m.src)}</p>
+  </article>`;
+}
+
+function bindManualEditors(){
+  $$('.card.editable .card-value[data-mid]').forEach(el=>{
+    el.onclick = ()=>{
+      const id = el.dataset.mid;
+      const m = MANUAL.find(x=>x.id===id);
+      const cur = manualValues[id];
+      const input = document.createElement('input');
+      input.type='number'; input.step='any'; input.inputMode='decimal';
+      input.value = cur==null ? '' : cur;
+      input.placeholder = m.placeholder;
+      input.style.cssText = 'width:110px;font-family:var(--font-display);font-size:24px;font-weight:700;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:8px;color:var(--fg);padding:2px 8px;';
+      el.innerHTML=''; el.appendChild(input);
+      input.focus();
+      const commit = ()=>{ const v=parseFloat(input.value); manualValues[id]=(isFinite(v)?v:null); store.set('ndx.manual', manualValues); render(); };
+      input.onblur=commit; input.onkeydown=(e)=>{ if(e.key==='Enter'){input.blur();} if(e.key==='Escape'){ input.value = cur==null?'':cur; input.blur(); } };
+    };
+  });
+}
+
+/* ---------- 数据加载 ---------- */
+let DATA = null;
+let currentRange = '1y';
+let manualValues = store.get('ndx.manual', {});
+const settings = store.get('ndx.settings', { proxyUrl: 'http://127.0.0.1:8787' });
+
+function fetchTimeout(url, ms){
+  const ctrl = new AbortController();
+  const t = setTimeout(()=>ctrl.abort(), ms);
+  return fetch(url, { signal: ctrl.signal, cache:'no-store' }).finally(()=>clearTimeout(t));
+}
+
+async function loadLive(proxyUrl){
+  const base = proxyUrl.replace(/\/+$/,'');
+  const res = await fetchTimeout(base + '/api/all', 30000);
+  if (!res.ok) throw new Error('HTTP '+res.status);
+  const data = await res.json();
+  if (!data || data.ok !== true) throw new Error('响应格式异常');
+  return data;
+}
+
+async function refresh(){
+  $('#refreshBtn').classList.add('spin');
+  setBadge('加载中…','demo');
+  try {
+    if (settings.proxyUrl){
+      const data = await loadLive(settings.proxyUrl);
+      DATA = data;
+      store.set('ndx.cache', { ts: Date.now(), data });
+      setBadge('实时数据 · ' + data.source, 'live');
+    } else throw new Error('no proxy');
+  } catch(e){
+    const cache = store.get('ndx.cache', null);
+    if (cache && cache.data && (Date.now()-cache.ts) < 24*3600*1000){
+      DATA = cache.data;
+      setBadge('缓存数据 · ' + ((Date.now()-cache.ts)/3600000).toFixed(1) + ' 小时前', 'stale');
+    } else {
+      DATA = buildDemo();
+      setBadge('示例数据（非实时）', 'demo');
+      $('#demoBanner').hidden = false;
+    }
+  }
+  render();
+  const t = DATA && DATA.generated ? DATA.generated : new Date().toISOString();
+  $('#timeBadge').textContent = '更新于 ' + fmtTime(t);
+  $('#refreshBtn').classList.remove('spin');
+}
+function fmtTime(iso){
+  try { const d=new Date(iso); return d.toLocaleString('zh-CN',{hour12:false, month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'}); } catch { return iso; }
+}
+function setBadge(label, kind){
+  $('#srcLabel').textContent = label;
+  $('#srcBadge').className = 'badge ' + (kind==='live'?'badge-live':kind==='stale'?'badge-stale':'badge-demo');
+}
+
+/* ---------- 主题 ---------- */
+function applyTheme(){
+  const th = store.get('ndx.theme', 'auto');
+  if (th==='auto'){ document.documentElement.removeAttribute('data-theme'); }
+  else document.documentElement.setAttribute('data-theme', th);
+}
+$('#themeBtn').onclick = ()=>{
+  const cur = document.documentElement.getAttribute('data-theme');
+  const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  let next;
+  if (!cur) next = sysDark ? 'light' : 'dark';
+  else next = cur==='dark' ? 'light' : 'dark';
+  store.set('ndx.theme', next);
+  applyTheme();
+};
+
+/* ---------- 设置弹层 ---------- */
+const modal = $('#settingsModal');
+$('#settingsBtn').onclick = ()=>{ $('#proxyUrl').value = settings.proxyUrl||''; $('#connStatus').className='conn-status'; modal.showModal(); };
+$('#cancelBtn').onclick = ()=> modal.close();
+$('#bannerSetup').onclick = ()=>{ $('#proxyUrl').value = settings.proxyUrl||''; modal.showModal(); };
+$('#saveBtn').onclick = ()=>{
+  settings.proxyUrl = $('#proxyUrl').value.trim() || 'http://127.0.0.1:8787';
+  store.set('ndx.settings', settings);
+  modal.close();
+  $('#demoBanner').hidden = true;
+  refresh();
+};
+$('#testBtn').onclick = async ()=>{
+  const el = $('#connStatus');
+  el.className='conn-status'; el.textContent='测试中…'; el.style.display='block';
+  try {
+    const base = $('#proxyUrl').value.trim().replace(/\/+$/,'');
+    const r = await fetchTimeout(base + '/health', 8000);
+    const j = await r.json();
+    if (j && j.ok){ el.className='conn-status conn-ok'; el.textContent='✓ 连接成功：' + (j.service||'proxy'); }
+    else throw new Error('bad');
+  } catch(e){ el.className='conn-status conn-err'; el.textContent='✗ 无法连接。请确认代理已启动（node proxy.mjs），或地址是否正确。'; }
+};
+$('#refreshBtn').onclick = refresh;
+
+/* ---------- 区间切换 ---------- */
+$('#rangeTabs').addEventListener('click', (e)=>{
+  const b = e.target.closest('.tab'); if (!b) return;
+  $$('#rangeTabs .tab').forEach(t=>t.classList.remove('active'));
+  b.classList.add('active');
+  currentRange = b.dataset.r;
+  if (DATA) render();
+});
+
+/* ---------- 页脚 ---------- */
+function renderFooter(){
+  $('#footer').innerHTML = `
+    <b>数据来源</b>：宏观与利率序列来自 <b>FRED</b>（美国圣路易斯联储，fred.stlouisfed.org）；指数实时点位来自 <b>Nasdaq 官方 API</b>（api.nasdaq.com）。
+    因浏览器跨域（CORS）限制，这些数据经本地/边缘代理（<span class="mono">proxy.mjs</span> / <span class="mono">worker.js</span>）中转后加载，代理侧已缓存。
+    <br><b>关于估值指标</b>：纳斯达克100 的 <b>前瞻 PE、EPS 预期增速、盈利预期修正</b> 属于 FactSet/彭博等付费终端数据，无稳定免费的公开接口（Yahoo 已对中国大陆地区停止服务），故以「手动录入」方式呈现，录入值仅保存在本机浏览器。
+    免费可算的估值信号（价格历史分位、距高点回撤、均线偏离）由 FRED 指数序列实时计算。
+    <br><b>提示</b>：本页仅供信息参考，不构成任何投资建议。
+  `;
+}
+
+/* ---------- 启动 ---------- */
+applyTheme();
+renderFooter();
+refresh();
+</script>
