@@ -167,7 +167,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 
 <div class="wrap">
   <div class="banner" id="snapBanner" hidden>
-    <span>⚠️</span><span><b>实时源暂不可达，当前显示快照数据。</b>后台会自动重试，也可点 ⟳ 手动重试。<br><span class="err" id="snapErr"></span></span>
+    <span>⚠️</span><span id="snapBannerText"></span>
   </div>
 
   <div class="hero">
@@ -282,26 +282,46 @@ function normalize(list){
 
 function fetchTimeout(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{signal:c.signal}).finally(()=>clearTimeout(t));}
 
+function updateBanner(){
+  if(state.source==='openrouter'){ $('#snapBanner').hidden=true; return; }
+  let txt='';
+  if(state.source==='seed'){
+    txt='<b>快照加载失败，当前显示内置示例数据。</b>';
+  }else if(state.snapshotDate){
+    const days=Math.floor((Date.now()-Date.parse(state.snapshotDate+'T00:00:00Z'))/86400000);
+    if(days>7) txt=`<b>快照数据已 ${days} 天未更新。</b>数据仍可用；正常情况下快照由 GitHub Actions 每日自动更新。`;
+  }
+  if(txt){ $('#snapBanner').hidden=false; $('#snapBannerText').innerHTML=txt; }
+  else $('#snapBanner').hidden=true;
+}
+
 async function refresh(){
   $('#refreshBtn').classList.add('spin');
-  $('#snapBanner').hidden=true;
-  // 第一步：先用快照/缓存秒开，确保任何时候都有数据
+  let ok=false;
+  // 1) 若有 24h 内的实时缓存，直接用
   const cached=store.get('ai.cache');
-  if(cached&&cached.models&&cached.models.length){
-    state={...cached,fromCache:true};setBadge('缓存数据','snap');
-  }else{
-    let ok=false;
+  if(cached&&cached.source==='openrouter'&&cached.models&&cached.models.length&&(Date.now()-cached.fetched)<86400000){
+    state={...cached,fromCache:true}; setBadge('实时 · OpenRouter（缓存）','live'); ok=true;
+  }
+  // 2) 否则加载站内快照（主数据源，由 GitHub Actions 每日自动更新）
+  if(!ok){
     try{
       const r=await fetchTimeout('./openrouter-snapshot.json',10000);
       const j=await r.json();
       const models=normalize(j.data||[]);
-      if(models.length){ state={source:'snapshot',fetched:Date.now(),models,snapshotDate:j.snapshot_date}; setBadge('快照 · '+(j.snapshot_date||''),'snap'); ok=true; }
+      if(models.length){
+        state={source:'snapshot',fetched:Date.now(),models,snapshotDate:j.snapshot_date};
+        setBadge('快照 · '+(j.snapshot_date||''),'snap');
+        ok=true;
+      }
     }catch(e2){}
-    if(!ok){ state={source:'seed',fetched:0,models:SEED}; setBadge('内置示例','snap'); }
   }
+  // 3) 兜底内置示例
+  if(!ok){ state={source:'seed',fetched:0,models:SEED}; setBadge('内置示例','snap'); }
   render();
+  updateBanner();
   $('#refreshBtn').classList.remove('spin');
-  // 第二步：后台尝试实时源，成功则无缝替换（不阻塞显示）
+  // 4) 后台尝试实时源，成功则无缝替换（失败不打扰）
   try{
     const res=await fetchTimeout('https://openrouter.ai/api/v1/models',30000);
     const j=await res.json();
@@ -310,15 +330,9 @@ async function refresh(){
       state={source:'openrouter',fetched:Date.now(),models};
       store.set('ai.cache',state);
       setBadge('实时 · OpenRouter','live');
-      $('#snapBanner').hidden=true;
-      render();
+      render(); updateBanner();
     }
-  }catch(e){
-    if(state.source!=='openrouter'){
-      $('#snapBanner').hidden=false;
-      $('#snapErr').textContent = '实时源错误：' + (e&&e.name==='AbortError' ? '请求超时（跨境连接慢）' : (e&&e.message ? e.message : '网络不可达'));
-    }
-  }
+  }catch(e){}
 }
 function setBadge(label,kind){$('#srcLabel').textContent=label;$('#srcBadge').className='badge '+(kind==='live'?'badge-live':'badge-snap');}
 
@@ -485,7 +499,7 @@ function renderTable(flags){
 function applyTheme(){const th=store.get('ai.theme','auto');if(th==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',th);}
 $('#themeBtn').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme');const sd=window.matchMedia('(prefers-color-scheme: dark)').matches;let n;if(!cur)n=sd?'light':'dark';else n=cur==='dark'?'light':'dark';store.set('ai.theme',n);applyTheme();};
 $('#refreshBtn').onclick=refresh;
-$('#footer').innerHTML=`<b>数据来源</b>：价格、上下文与开源标识来自 <b>OpenRouter</b> 公共模型接口（openrouter.ai，实时）；「能力指数」为编辑评分（0–100，非基准分），LMSYS 竞技场 Elo 因国内不可达未采用。
+$('#footer').innerHTML=`<b>数据来源</b>：价格、上下文与开源标识来自 <b>OpenRouter</b> 公共模型接口（openrouter.ai）。页面优先请求实时源，不可达时使用<b>站内快照</b>（由 GitHub Actions 每日自动更新）。「能力指数」为编辑评分（0–100，非基准分）。
 <br><b>说明</b>：综合价格 = (输入价 × 3 + 输出价) ÷ 4。本页仅供趋势观察参考，不构成任何模型选型或投资建议。`;
 applyTheme();
 refresh();
