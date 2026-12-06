@@ -166,7 +166,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 
 <div class="wrap">
   <div class="banner" id="snapBanner" hidden>
-    <span>⚠️</span><span><b>OpenRouter 数据源暂不可达，当前显示离线快照。</b>点击右上角 ⟳ 重试。</span>
+    <span>⚠️</span><span><b>OpenRouter 实时源暂不可达，已回退到本地快照数据（可能略有滞后）。</b>点击右上角 ⟳ 重试。</span>
   </div>
 
   <div class="hero">
@@ -284,20 +284,37 @@ function fetchTimeout(url,ms){const c=new AbortController();const t=setTimeout((
 async function refresh(){
   $('#refreshBtn').classList.add('spin');
   setBadge('加载中…','snap');
+  $('#snapBanner').hidden=true;
+  // 1) 实时源 OpenRouter
   try{
-    const res=await fetchTimeout('https://openrouter.ai/api/v1/models',25000);
+    const res=await fetchTimeout('https://openrouter.ai/api/v1/models',15000);
     const j=await res.json();
     const models=normalize(j.data||[]);
     if(models.length){
       state={source:'openrouter',fetched:Date.now(),models};
       store.set('ai.cache',state);
       setBadge('实时 · OpenRouter','live');
-      $('#snapBanner').hidden=true;
     }else throw new Error('empty');
   }catch(e){
-    const cache=store.get('ai.cache');
-    if(cache&&cache.models&&cache.models.length){state={...cache,fromCache:true};setBadge('缓存 · '+(cache.source||'openrouter'),'snap');$('#snapBanner').hidden=true;}
-    else{state={source:'snapshot',fetched:0,models:SEED};setBadge('离线快照','snap');$('#snapBanner').hidden=false;}
+    // 2) 同源快照（部署在站点内，始终可达）
+    let ok=false;
+    try{
+      const res=await fetchTimeout('./openrouter-snapshot.json',15000);
+      const j=await res.json();
+      const models=normalize(j.data||[]);
+      if(models.length){
+        state={source:'snapshot',fetched:Date.now(),models,snapshotDate:j.snapshot_date};
+        setBadge('快照 · '+(j.snapshot_date||''),'snap');
+        ok=true;
+      }
+    }catch(e2){}
+    // 3) 本地缓存 / 内置示例
+    if(!ok){
+      const cache=store.get('ai.cache');
+      if(cache&&cache.models&&cache.models.length){state={...cache,fromCache:true};setBadge('缓存数据','snap');}
+      else{state={source:'seed',fetched:0,models:SEED};setBadge('内置示例','snap');}
+    }
+    $('#snapBanner').hidden=false;
   }
   render();
   $('#refreshBtn').classList.remove('spin');
@@ -314,8 +331,9 @@ function render(){
   const priciest=flags.length?flags.reduce((a,b)=>a.blended>b.blended?a:b):null;
 
   // hero stats
-  const t=state.fetched?fmtTime(state.fetched):'—';
-  $('#timeBadge').textContent='更新于 '+t;
+  $('#timeBadge').textContent = state.source==='openrouter'
+    ? '更新于 '+(state.fetched?fmtTime(state.fetched):'—')
+    : (state.snapshotDate ? '快照 '+state.snapshotDate : '');
   $('#statsRow').innerHTML=[
     ['追踪模型',models.length+'',''],
     ['厂商',orgCount+'',''],
