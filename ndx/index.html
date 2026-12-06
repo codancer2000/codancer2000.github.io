@@ -125,6 +125,31 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* ---------- 面板 / 卡片 ---------- */
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+
+/* ---------- 估值信号灯 ---------- */
+.signal-panel{display:flex;gap:22px;align-items:flex-start;padding:20px 22px}
+.traffic{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:999px;background:var(--surface-2);flex:none}
+.traffic .l{width:22px;height:22px;border-radius:50%;opacity:.15;transition:.25s}
+.traffic .l.red{background:var(--crit);color:var(--crit)}
+.traffic .l.yellow{background:var(--warn);color:var(--warn)}
+.traffic .l.green{background:var(--good);color:var(--good)}
+.traffic .l.on{opacity:1;box-shadow:0 0 16px currentColor}
+.signal-body{flex:1;min-width:0}
+.signal-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.signal-title{font-size:15px;font-weight:700;margin:0}
+.signal-badge{font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px}
+.signal-badge.green{color:var(--good);background:var(--good-bg)}
+.signal-badge.yellow{color:var(--warn-text);background:var(--warn-bg)}
+.signal-badge.red{color:var(--crit-text);background:var(--crit-bg)}
+.signal-text{margin:8px 0 12px;color:var(--muted);font-size:13.5px}
+.signal-factors{display:flex;flex-wrap:wrap;gap:8px}
+.sf-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border)}
+.sf-chip .d{width:7px;height:7px;border-radius:50%;flex:none}
+.sf-chip .d.pos{background:var(--good)}
+.sf-chip .d.neg{background:var(--crit)}
+.sf-chip .d.zero{background:var(--neutral)}
+.signal-note{margin:12px 0 0;font-size:11.5px;color:var(--faint)}
+@media(max-width:560px){.signal-panel{flex-direction:column}.traffic{flex-direction:row}}
 .chart-head{display:flex;align-items:center;gap:12px;padding:16px 18px 0;flex-wrap:wrap}
 .chart-head h2{font-size:14.5px;font-weight:700;margin:0}
 .chart-head .sub{color:var(--muted);font-size:12px}
@@ -287,6 +312,24 @@ kbd{background:var(--surface-3);border:1px solid var(--border-strong);border-rad
     </div>
   </div>
 
+  <!-- 估值信号灯 -->
+  <div class="panel signal-panel">
+    <div class="traffic" id="signalLight">
+      <span class="l red"></span>
+      <span class="l yellow"></span>
+      <span class="l green"></span>
+    </div>
+    <div class="signal-body">
+      <div class="signal-head">
+        <h2 class="signal-title">估值信号灯</h2>
+        <span class="signal-badge" id="signalBadge">计算中…</span>
+      </div>
+      <p class="signal-text" id="signalText">—</p>
+      <div class="signal-factors" id="signalFactors"></div>
+      <p class="signal-note">由 6 项实时指标按规则综合打分（红=偏贵 / 黄=中性 / 绿=偏便宜）。启发式参考，不构成投资建议。</p>
+    </div>
+  </div>
+
   <div class="section">
     <div class="section-head">
       <h2><span class="idx">01</span>宏观经济</h2>
@@ -306,7 +349,7 @@ kbd{background:var(--surface-3);border:1px solid var(--border-strong);border-rad
   <div class="section">
     <div class="section-head">
       <h2><span class="idx">03</span>市场估值</h2>
-      <p>价格分位、回撤与均线偏离为免费可算信号；前瞻 PE / EPS 预期为手动录入（免费可靠来源受限，详见页脚说明）</p>
+      <p>由指数历史价格实时计算的分位、回撤与均线偏离，配合顶部「估值信号灯」综合判断</p>
     </div>
     <div class="grid" id="gridVal"></div>
   </div>
@@ -493,14 +536,6 @@ function assess(st){
   return out;
 }
 
-function assessManual(id, v){
-  if (v == null) return {level:'neutral', tag:'待录入', text:'点击数值录入，即可自动给出评价。'};
-  if (id === 'fwdpe') return v>=30?{level:'crit',tag:'高估',text:`前瞻 PE ${v}，高估区间，需强劲盈利兑现支撑。`}:v>=25?{level:'serious',tag:'偏贵',text:`前瞻 PE ${v}，偏贵。`}:v>=20?{level:'neutral',tag:'合理',text:`前瞻 PE ${v}，估值合理。`}:{level:'good',tag:'便宜',text:`前瞻 PE ${v}，相对便宜。`};
-  if (id === 'epsgrowth') return v>=20?{level:'good',tag:'强劲',text:`EPS 预期增速 ${v}%，盈利动能强劲。`}:v>=10?{level:'neutral',tag:'稳健',text:`EPS 预期增速 ${v}%，稳健。`}:v>=0?{level:'warn',tag:'温和',text:`EPS 预期增速 ${v}%，温和，估值扩张空间有限。`}:{level:'crit',tag:'收缩',text:`EPS 预期增速 ${v}%，盈利收缩，警惕戴维斯双杀。`};
-  if (id === 'earningsrev') return v>1?{level:'good',tag:'上调',text:`盈利预期上调 ${v}%，分析师信心增强。`}:v>=-1?{level:'neutral',tag:'持平',text:`盈利预期近持平（${v}%），方向不明。`}:{level:'crit',tag:'下调',text:`盈利预期下调 ${v}%，基本面转弱预警。`};
-  return {level:'neutral',tag:'',text:''};
-}
-
 // 每个指标的简短状态标签（用于卡片右上角 pill）
 function tagOf(id, st){
   const f=st.fed, y=st.us10y, c=st.cpiYoy, p=st.pceYoy, pm=st.payrollsMom, u=st.unrate,
@@ -604,16 +639,6 @@ function metricConfigs(st){
 }
 // 原始序列全局引用（供 spark 取数）
 let stRaw = () => [];
-
-/* ---------- 手动估值指标 ---------- */
-const MANUAL = [
-  { id:'fwdpe', name:'前瞻市盈率 (Forward P/E)', unit:'×', fmt:1, placeholder:'如 27.5',
-    intro:'纳斯达克100 未来 12 个月预期市盈率。>25 通常偏贵，<20 相对便宜。', src:'来源建议：彭博 / 券商研报 / Nasdaq 官方' },
-  { id:'epsgrowth', name:'EPS 预期增速（未来 12M）', unit:'%', fmt:1, placeholder:'如 18.0',
-    intro:'成分股未来 12 个月 EPS 同比预期增速，盈利是牛市能否持续的最终支撑。', src:'来源建议：FactSet / 券商研报' },
-  { id:'earningsrev', name:'盈利预期变化（近 1-3 月）', unit:'%', fmt:1, placeholder:'如 2.5',
-    intro:'分析师对成分股盈利预期的近期修正方向。持续上调 = 基本面信心增强。', src:'来源建议：FactSet / 彭博' },
-];
 
 /* ---------- 示例数据生成（确定性伪随机） ---------- */
 function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -789,6 +814,60 @@ function renderCard(cfg, opts={}){
 }
 function pillLabel(lv){ return {good:'偏利好',warn:'留意',serious:'偏紧',crit:'警示',neutral:'中性'}[lv]||'中性'; }
 
+/* ---------- 估值信号灯（红黄绿 · 启发式综合） ---------- */
+function computeSignal(st){
+  const F = [];
+  const push = (name, val, contrib, note) => F.push({ name, val, contrib, note });
+  if (st.percentile5 != null){
+    const c = st.percentile5 <= 30 ? 1 : st.percentile5 <= 70 ? 0 : -1;
+    push('5年价格分位', st.percentile5.toFixed(0) + '%', c, c < 0 ? '偏高' : c > 0 ? '偏低' : '中位');
+  }
+  if (st.drawdown52 != null){
+    const c = st.drawdown52 <= -20 ? 1 : st.drawdown52 <= -5 ? 0 : -1;
+    push('距52周高点', st.drawdown52.toFixed(1) + '%', c, c < 0 ? '近高位' : c > 0 ? '深度回调' : '小幅回调');
+  }
+  if (st.ma200dev != null){
+    const c = st.ma200dev <= -10 ? 1 : st.ma200dev <= 10 ? 0 : -1;
+    push('200日均线偏离', (st.ma200dev > 0 ? '+' : '') + st.ma200dev.toFixed(1) + '%', c, c < 0 ? '过热' : c > 0 ? '超卖' : '中性');
+  }
+  if (st.us10y != null){
+    const c = st.us10y <= 3 ? 1 : st.us10y <= 4.5 ? 0 : -1;
+    push('10Y 收益率', st.us10y.toFixed(2) + '%', c, c < 0 ? '高位' : c > 0 ? '低位' : '中性');
+  }
+  if (st.spread != null){
+    const c = st.spread < 0 ? -1 : st.spread < 0.5 ? 0 : 1;
+    push('10Y-2Y 利差', st.spread.toFixed(2) + '%', c, c < 0 ? '倒挂' : c > 0 ? '正常' : '接近倒挂');
+  }
+  if (st.cpiYoy != null){
+    const c = st.cpiYoy <= 2 ? 1 : st.cpiYoy <= 3 ? 0 : -1;
+    push('CPI 同比', st.cpiYoy.toFixed(1) + '%', c, c < 0 ? '偏高' : c > 0 ? '温和' : '目标附近');
+  }
+  const score = F.reduce((s, f) => s + f.contrib, 0);
+  const level = score >= 2 ? 'green' : score <= -2 ? 'red' : 'yellow';
+  const label = level === 'green' ? '偏便宜 · 可分批' : level === 'red' ? '偏贵 · 谨慎' : '中性 · 观望';
+  const text = level === 'green'
+    ? '估值与流动性指标整体偏正面，当前处于相对便宜区间，可考虑定投或分批布局（控制好仓位）。'
+    : level === 'red'
+      ? '估值与流动性指标整体偏负面，当前处于相对偏贵区间，建议观望或仅小仓位参与，注意回撤风险。'
+      : '多空信号交织，估值处于中位区间，可持有观望，等待更明确的方向。';
+  return { score, level, label, text, factors: F };
+}
+
+function renderSignal(st){
+  const s = computeSignal(st);
+  $$('#signalLight .l').forEach(el => el.classList.remove('on'));
+  const active = $('#signalLight .' + s.level);
+  if (active) active.classList.add('on');
+  const badge = $('#signalBadge');
+  badge.className = 'signal-badge ' + s.level;
+  badge.textContent = s.label + '　(' + (s.score > 0 ? '+' : '') + s.score + ')';
+  $('#signalText').textContent = s.text;
+  $('#signalFactors').innerHTML = s.factors.map(f => {
+    const cls = f.contrib > 0 ? 'pos' : f.contrib < 0 ? 'neg' : 'zero';
+    return `<span class="sf-chip"><span class="d ${cls}"></span>${esc(f.name)} ${esc(f.val)} · ${esc(f.note)}</span>`;
+  }).join('');
+}
+
 function render(){
   const st = computeStats(DATA);
   stRaw = (id) => (DATA && DATA.series ? (DATA.series[id] || []) : []);
@@ -829,57 +908,18 @@ function render(){
     mainChart($('#mainChart'), [priceS, maS], currentRange);
   }
 
+  // 估值信号灯
+  renderSignal(st);
+
   // 卡片
   $('#gridMacro').innerHTML = cfg.macro.map(c=>renderCard(c)).join('');
   $('#gridRates').innerHTML = cfg.rates.map(c=>renderCard(c)).join('');
-  $('#gridVal').innerHTML = cfg.val.map(c=>renderCard(c)).join('') + MANUAL.map(m=>renderManualCard(m)).join('');
-  bindManualEditors();
-}
-
-function renderManualCard(m){
-  const v = manualValues[m.id];
-  const a = assessManual(m.id, v);
-  const lvClass = ['good','warn','serious','crit','neutral'].includes(a.level)? a.level : 'neutral';
-  const valueStr = v==null ? '—' : fmtN(v, m.fmt);
-  return `<article class="card editable" data-id="${esc(m.id)}">
-    <div class="card-head">
-      <div class="card-title"><span class="name">${esc(m.name)}</span><span class="code">手动录入</span></div>
-      <span class="pill pill-${lvClass}">${esc(a.tag || '待录入')}</span>
-    </div>
-    <div class="card-value-row">
-      <div class="card-value" title="点击编辑" data-mid="${esc(m.id)}">${valueStr}<span class="unit">${esc(m.unit)}</span></div>
-      <div class="card-spark" style="display:grid;place-items:center;font-size:22px;color:var(--faint)">✎</div>
-    </div>
-    <div class="card-sub">点击数值即可录入（保存于本机浏览器）</div>
-    <p class="card-intro">${esc(m.intro)}</p>
-    <div class="card-assess"><span class="lv" style="background:var(--${lvClass==='neutral'?'neutral':lvClass})"></span><span>${a.text}</span></div>
-    <p class="src-note">${esc(m.src)}</p>
-  </article>`;
-}
-
-function bindManualEditors(){
-  $$('.card.editable .card-value[data-mid]').forEach(el=>{
-    el.onclick = ()=>{
-      const id = el.dataset.mid;
-      const m = MANUAL.find(x=>x.id===id);
-      const cur = manualValues[id];
-      const input = document.createElement('input');
-      input.type='number'; input.step='any'; input.inputMode='decimal';
-      input.value = cur==null ? '' : cur;
-      input.placeholder = m.placeholder;
-      input.style.cssText = 'width:110px;font-family:var(--font-display);font-size:24px;font-weight:700;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:8px;color:var(--fg);padding:2px 8px;';
-      el.innerHTML=''; el.appendChild(input);
-      input.focus();
-      const commit = ()=>{ const v=parseFloat(input.value); manualValues[id]=(isFinite(v)?v:null); store.set('ndx.manual', manualValues); render(); };
-      input.onblur=commit; input.onkeydown=(e)=>{ if(e.key==='Enter'){input.blur();} if(e.key==='Escape'){ input.value = cur==null?'':cur; input.blur(); } };
-    };
-  });
+  $('#gridVal').innerHTML = cfg.val.map(c=>renderCard(c)).join('');
 }
 
 /* ---------- 数据加载 ---------- */
 let DATA = null;
 let currentRange = '1y';
-let manualValues = store.get('ndx.manual', {});
 const settings = store.get('ndx.settings', { proxyUrl: 'http://127.0.0.1:8787' });
 
 function fetchTimeout(url, ms){
@@ -986,8 +1026,7 @@ function renderFooter(){
   $('#footer').innerHTML = `
     <b>数据来源</b>：宏观与利率序列来自 <b>FRED</b>（美国圣路易斯联储，fred.stlouisfed.org）；指数实时点位来自 <b>Nasdaq 官方 API</b>（api.nasdaq.com）。
     因浏览器跨域（CORS）限制，这些数据经本地/边缘代理（<span class="mono">proxy.mjs</span> / <span class="mono">worker.js</span>）中转后加载，代理侧已缓存。
-    <br><b>关于估值指标</b>：纳斯达克100 的 <b>前瞻 PE、EPS 预期增速、盈利预期修正</b> 属于 FactSet/彭博等付费终端数据，无稳定免费的公开接口（Yahoo 已对中国大陆地区停止服务），故以「手动录入」方式呈现，录入值仅保存在本机浏览器。
-    免费可算的估值信号（价格历史分位、距高点回撤、均线偏离）由 FRED 指数序列实时计算。
+    <br><b>关于估值信号</b>：「估值信号灯」由价格历史分位、距高点回撤、均线偏离、10Y 收益率、期限利差、CPI 六项指标按规则综合打分，属于启发式参考，不构成投资建议。
     <br><b>提示</b>：本页仅供信息参考，不构成任何投资建议。
   `;
 }
