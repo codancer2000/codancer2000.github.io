@@ -1,0 +1,473 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 模型雷达</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   AI 模型雷达 · 视觉系统（与纳斯达克仪表盘同源，暗色优先）
+   ============================================================ */
+:root{
+  color-scheme: dark;
+  --bg:#0a0d13; --surface:#11161e; --surface-2:#171e29; --surface-3:#1d2634;
+  --border:#222b3a; --border-strong:#2e3a4d;
+  --fg:#e9eef6; --muted:#8b98aa; --faint:#5c6878;
+  --accent:#338ced; --accent-2:#e76624;
+  --series-1:#338ced; --series-2:#e76624;
+  --open:#00a888; --open-bg:rgba(0,168,136,.15);
+  --closed:#e76624; --closed-bg:rgba(231,102,36,.15);
+  --good:#0aac23; --good-bg:rgba(10,172,35,.15);
+  --warn:#fbb315; --warn-bg:rgba(251,179,21,.16); --warn-text:#ffd166;
+  --crit:#ff6b6b; --crit-bg:rgba(220,60,61,.16); --crit-text:#ff8a8a;
+  --neutral:#8b98aa; --neutral-bg:rgba(139,152,170,.15);
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  --font-body:'Inter',-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+  --font-display:'Space Grotesk','Inter',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    color-scheme: light;
+    --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e6ecf5;
+    --border:#dfe5ee; --border-strong:#cbd5e3;
+    --fg:#17202c; --muted:#5b6675; --faint:#8a97a8;
+    --accent:#257de0; --accent-2:#f47230;
+    --series-1:#257de0; --series-2:#f47230;
+    --open:#00b894; --open-bg:rgba(0,184,148,.12);
+    --closed:#f47230; --closed-bg:rgba(244,114,48,.12);
+    --good:#008a17; --good-bg:rgba(0,138,23,.11);
+    --warn:#8a5b00; --warn-bg:rgba(251,179,21,.20); --warn-text:#8a5b00;
+    --crit:#c62828; --crit-bg:rgba(220,60,61,.12); --crit-text:#c62828;
+    --neutral:#5b6675; --neutral-bg:rgba(91,102,117,.12);
+    --shadow:0 8px 24px rgba(23,32,44,.08);
+  }
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e6ecf5;
+  --border:#dfe5ee; --border-strong:#cbd5e3;
+  --fg:#17202c; --muted:#5b6675; --faint:#8a97a8;
+  --accent:#257de0; --accent-2:#f47230;
+  --series-1:#257de0; --series-2:#f47230;
+  --open:#00b894; --open-bg:rgba(0,184,148,.12);
+  --closed:#f47230; --closed-bg:rgba(244,114,48,.12);
+  --good:#008a17; --good-bg:rgba(0,138,23,.11);
+  --warn:#8a5b00; --warn-bg:rgba(251,179,21,.20); --warn-text:#8a5b00;
+  --crit:#c62828; --crit-bg:rgba(220,60,61,.12); --crit-text:#c62828;
+  --neutral:#5b6675; --neutral-bg:rgba(91,102,117,.12);
+  --shadow:0 8px 24px rgba(23,32,44,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:50;background:var(--bg)}
+.mono{font-family:var(--font-mono)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:0 56px}
+
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);
+  margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.topbar-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto;min-width:0}
+.logo{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),#1b64be);color:#fff;font-family:var(--font-display);font-weight:700;font-size:15px}
+.brand h1{font-size:16px;font-weight:700;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.brand small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+.bar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface);white-space:nowrap}
+.badge .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.badge-live .dot{background:var(--good);box-shadow:0 0 0 0 rgba(10,172,35,.5);animation:pulse 2.2s infinite}
+.badge-snap .dot{background:var(--warn)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(10,172,35,.5)}70%{box-shadow:0 0 0 6px rgba(10,172,35,0)}100%{box-shadow:0 0 0 0 rgba(10,172,35,0)}}
+.iconbtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;font-size:15px;transition:.15s}
+.iconbtn:hover{background:var(--surface-2);border-color:var(--border-strong)}
+.iconbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spin{animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+.hero{padding-block:28px 8px}
+.hero-eyebrow{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+.hero h2{font-family:var(--font-display);font-size:30px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
+.hero p{color:var(--muted);margin:0 0 20px;font-size:13.5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;min-width:0}
+.stat .k{font-size:11.5px;color:var(--muted)}
+.stat .v{font-family:var(--font-display);font-size:21px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .v small{font-size:12px;color:var(--muted);font-weight:500}
+.stat .sub{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
+
+.section{padding-top:28px}
+.section-head{margin-bottom:12px}
+.section-head h3{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0;letter-spacing:-.01em}
+.section-head p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.panel-inner{padding:16px 18px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:14px 18px 0}
+.legend .lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.legend .sw{width:12px;height:12px;border-radius:4px}
+.chart-box{position:relative;padding:10px 6px 4px}
+.chart-box svg{display:block;width:100%;height:auto}
+.tip{position:fixed;pointer-events:none;background:var(--surface-3);border:1px solid var(--border-strong);border-radius:9px;padding:9px 12px;font-size:12px;line-height:1.6;display:none;z-index:80;min-width:170px;max-width:230px;box-shadow:var(--shadow)}
+.tip .t-name{font-weight:600;margin-bottom:2px}
+.tip .t-org{color:var(--muted);font-size:11px;margin-bottom:4px}
+.tip .row{display:flex;justify-content:space-between;gap:14px}
+.tip .row b{font-variant-numeric:tabular-nums}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.grid-2{grid-template-columns:1fr}}
+
+table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
+.tbl thead th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border-strong);white-space:nowrap}
+.tbl tbody td{padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:none}
+.tbl .num{font-variant-numeric:tabular-nums;text-align:right}
+.tbl th.num{text-align:right}
+.m-name{font-weight:600}
+.m-org{font-size:11px;color:var(--muted)}
+.capbar{display:inline-flex;align-items:center;gap:8px;min-width:120px}
+.capbar .track{width:84px;height:5px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.capbar .fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--series-2),var(--accent))}
+.capbar b{font-variant-numeric:tabular-nums;font-weight:600}
+.chip{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.chip.open{color:var(--open);background:var(--open-bg)}
+.chip.closed{color:var(--closed);background:var(--closed-bg)}
+
+.bar-row{display:flex;align-items:center;gap:12px;padding:7px 0}
+.bar-row .nm{width:88px;flex:none;font-size:12.5px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-row .track{flex:1;height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden}
+.bar-row .fill{height:100%;border-radius:7px;background:linear-gradient(90deg,var(--accent),#6aabf1)}
+.bar-row .cnt{width:34px;flex:none;text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted)}
+
+.footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;line-height:1.7}
+.footer b{color:var(--fg)}
+.banner{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;margin:16px 0 0;border:1px solid;background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.banner b{color:var(--warn-text)}
+</style>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">AI</div>
+      <div>
+        <h1>AI 模型雷达</h1>
+        <small>能力 · 价格 · 上下文 · 开源格局</small>
+      </div>
+    </div>
+    <div class="bar-right">
+      <span class="badge badge-live" id="srcBadge"><span class="dot"></span><span id="srcLabel">加载中…</span></span>
+      <span class="badge" id="timeBadge">—</span>
+      <button class="iconbtn" id="refreshBtn" title="刷新数据">⟳</button>
+      <button class="iconbtn" id="themeBtn" title="切换主题">◐</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="banner" id="snapBanner" hidden>
+    <span>⚠️</span><span><b>OpenRouter 数据源暂不可达，当前显示离线快照。</b>点击右上角 ⟳ 重试。</span>
+  </div>
+
+  <div class="hero">
+    <p class="hero-eyebrow">Model Landscape</p>
+    <h2 id="heroTitle">追踪最前沿的 AI 模型</h2>
+    <p>数据来自 OpenRouter 公共模型接口（实时价格与上下文），能力指数为编辑评分。用于紧盯模型发展趋势，不构成任何选型建议。</p>
+    <div class="stats" id="statsRow"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>能力 × 价格</h3><p>纵轴为综合价格（对数轴），气泡大小 = 上下文窗口，颜色 = 开源/闭源，悬停查看明细</p></div>
+    <div class="panel">
+      <div class="legend">
+        <span class="lg"><span class="sw" style="background:var(--open)"></span>开源权重</span>
+        <span class="lg"><span class="sw" style="background:var(--closed)"></span>闭源</span>
+      </div>
+      <div class="chart-box" id="scatterChart"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="grid-2">
+      <div>
+        <div class="section-head"><h3>价格分布</h3><p>全部文本模型的综合价格（$ / 百万 token，对数轴）</p></div>
+        <div class="panel"><div class="chart-box" id="priceChart"></div></div>
+      </div>
+      <div>
+        <div class="section-head"><h3>厂商全景</h3><p>按上架模型数量</p></div>
+        <div class="panel"><div class="panel-inner" id="providerBars"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>前沿模型对比</h3><p>按策展能力指数排序，价格单位为 $ / 百万 token</p></div>
+    <div class="panel">
+      <div style="overflow-x:auto"><table class="tbl" id="modelTable"></table></div>
+    </div>
+  </div>
+
+  <div class="footer" id="footer"></div>
+</div>
+
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const fmt$=v=>v==null?'—':(v>=100?'$'+v.toFixed(0):v>=1?'$'+v.toFixed(2):'$'+v.toFixed(3));
+
+/* ---------- 厂商名映射 ---------- */
+const ORG_NAME={openai:'OpenAI',anthropic:'Anthropic',google:'Google',deepseek:'DeepSeek',qwen:'Qwen',
+  'meta-llama':'Meta','meta':'Meta',mistralai:'Mistral','x-ai':'xAI','z-ai':'智谱 AI',moonshotai:'Moonshot',
+  stepfun:'StepFun',tencent:'腾讯',nvidia:'NVIDIA',minimax:'MiniMax','01-ai':'零一万物',openrouter:'OpenRouter',
+  microsoft:'Microsoft',amazon:'Amazon',cohere:'Cohere',inflection:'Inflection'};
+const orgName=o=>ORG_NAME[o]||o;
+
+/* ---------- 策展能力指数（编辑评分 0-100，非基准分） ---------- */
+const CAP={
+  'openai/gpt-6.2-astra-pro':98,'anthropic/claude-mythos-5.2':97,'google/gemini-4-carbon':96,
+  'qwen/qwen3.8-max-prime':95,'x-ai/grok-4.7':95,'anthropic/claude-fable-5.2':93,
+  'openai/gpt-6.2-sol-pro':92,'google/gemini-4-neon':92,'anthropic/claude-mythos-5':91,
+  'qwen/qwen4-max':90,'moonshotai/kimi-k3.1-pro':89,'x-ai/grok-4.20':88,'z-ai/glm-5.4':88,
+  'mistralai/mistral-large-4-0':87,'stepfun/step-5':86,'qwen/qwen3.8-max-0902':86,
+  'x-ai/grok-4.3':85,'meta-llama/llama-4-maverick':84,'moonshotai/kimi-k3':83,
+  'deepseek/deepseek-v4.1-flash':82,'deepseek/deepseek-v4.1-flash-1017':82,'z-ai/glm-5.3-flashx':82,
+  'qwen/qwen4-35b-a3b':80,'meta-llama/llama-4-scout':78,'anthropic/claude-haiku-5.5':76,
+  'mistralai/mistral-medium-3-5':74,'meta-llama/llama-3.3-70b-instruct':72,'qwen/qwen3.8-omni-flash':72,
+  'z-ai/glm-5.3-flash':70,'moonshotai/kimi-k2.7-code':70,'stepfun/step-3.7-flash':68,'mistralai/mistral-small-2603':66,
+  'anthropic/claude-opus-5.5':95,'anthropic/claude-sonnet-5.5':88,'anthropic/claude-fable-5.1':92,
+  'deepseek/deepseek-v4-pro':85,'deepseek/deepseek-v4-pro-0813':85,
+  'amazon/nova-premier-v1':87,'amazon/nova-pro-v1':80,'cohere/command-a':79,
+  'google/gemini-4-argon':96,'google/gemini-3.8-flash':84,'google/gemma-4-31b-it':70,
+  'minimax/minimax-m4':82,'minimax/minimax-m3.1-flash':75,'mistralai/mistral-large-2512':84,
+  'nvidia/nemotron-3.5-super-vl':78,'nvidia/nemotron-3-ultra-550b-a55b':76,'microsoft/phi-4':70,
+};
+
+/* ---------- 离线快照（OpenRouter 不可达时的兜底，真实价格） ---------- */
+const SEED=[
+  ['openai/gpt-6.2-astra-pro','OpenAI',8,40,1050000,false],['anthropic/claude-mythos-5.2','Anthropic',8,40,1000000,false],
+  ['google/gemini-4-carbon','Google',4,20,1048576,false],['qwen/qwen3.8-max-prime','Qwen',4,12,1000000,false],
+  ['anthropic/claude-fable-5.2','Anthropic',8,40,1000000,false],['openai/gpt-6.2-sol-pro','OpenAI',2,10,1050000,false],
+  ['google/gemini-4-neon','Google',3,15,1048576,false],['x-ai/grok-4.7','xAI',2,6,500000,false],
+  ['qwen/qwen4-max','Qwen',1.42,4.27,1000000,false],['x-ai/grok-4.20','xAI',1.25,2.5,2000000,false],
+  ['moonshotai/kimi-k3.1-pro','Moonshot',0.25,8.10,1048576,true],['z-ai/glm-5.4','智谱 AI',1.40,4.40,1048576,true],
+  ['mistralai/mistral-large-4-0','Mistral',0.70,2.10,1048576,true],['stepfun/step-5','StepFun',1.00,2.70,1048576,true],
+  ['meta-llama/llama-4-maverick','Meta',0.35,1.00,524288,true],['deepseek/deepseek-v4.1-flash','DeepSeek',0.05,0.48,1048576,true],
+  ['meta-llama/llama-4-scout','Meta',0.10,0.30,1310720,true],['anthropic/claude-haiku-5.5','Anthropic',0.10,0.50,1000000,false],
+].map(r=>({id:r[0],name:r[0].split('/')[1],org:r[0].split('/')[0],input:r[2],output:r[3],blended:(r[2]*3+r[3])/4,ctx:r[4],open:r[5],created:0}));
+
+let state={source:'snapshot',fetched:0,models:SEED};
+
+function normalize(list){
+  const out=[];const seen=new Set();
+  for(const m of list){
+    const id=(m.id||'');
+    const base=id.replace(/:(batch|nitro|tee|online|extended|nitro_extended|self-moderated|vision)$/,'');
+    if(seen.has(base))continue;seen.add(base);
+    const p=m.pricing||{};
+    const inp=parseFloat(p.prompt);
+    if(!isFinite(inp)||inp<=0)continue;
+    const outp=parseFloat(p.completion);
+    const mod=(m.architecture&&m.architecture.modality)||'';
+    if(mod&&!mod.includes('text'))continue;
+    const input=inp*1e6, output=(isFinite(outp)?outp:inp)*1e6;
+    out.push({id:base,name:(m.name||'').replace(/^[^:]+:\s*/,'')||base.split('/')[1],org:base.split('/')[0],input,output,
+      blended:(input*3+output)/4,ctx:m.context_length||0,open:!!m.is_open_weight,created:m.created||0,cutoff:m.knowledge_cutoff||''});
+  }
+  return out;
+}
+
+function fetchTimeout(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{signal:c.signal}).finally(()=>clearTimeout(t));}
+
+async function refresh(){
+  $('#refreshBtn').classList.add('spin');
+  setBadge('加载中…','snap');
+  try{
+    const res=await fetchTimeout('https://openrouter.ai/api/v1/models',25000);
+    const j=await res.json();
+    const models=normalize(j.data||[]);
+    if(models.length){
+      state={source:'openrouter',fetched:Date.now(),models};
+      store.set('ai.cache',state);
+      setBadge('实时 · OpenRouter','live');
+      $('#snapBanner').hidden=true;
+    }else throw new Error('empty');
+  }catch(e){
+    const cache=store.get('ai.cache');
+    if(cache&&cache.models&&cache.models.length){state={...cache,fromCache:true};setBadge('缓存 · '+(cache.source||'openrouter'),'snap');$('#snapBanner').hidden=true;}
+    else{state={source:'snapshot',fetched:0,models:SEED};setBadge('离线快照','snap');$('#snapBanner').hidden=false;}
+  }
+  render();
+  $('#refreshBtn').classList.remove('spin');
+}
+function setBadge(label,kind){$('#srcLabel').textContent=label;$('#srcBadge').className='badge '+(kind==='live'?'badge-live':'badge-snap');}
+
+/* ---------- 渲染 ---------- */
+function render(){
+  const models=state.models;
+  const flags=models.filter(m=>CAP[m.id]!=null).map(m=>({...m,cap:CAP[m.id]}));
+  const orgs={};models.forEach(m=>orgs[m.org]=(orgs[m.org]||0)+1);
+  const orgCount=Object.keys(orgs).length;
+  const cheapest=flags.length?flags.reduce((a,b)=>a.blended<b.blended?a:b):null;
+  const priciest=flags.length?flags.reduce((a,b)=>a.blended>b.blended?a:b):null;
+
+  // hero stats
+  const t=state.fetched?fmtTime(state.fetched):'—';
+  $('#timeBadge').textContent='更新于 '+t;
+  $('#statsRow').innerHTML=[
+    ['追踪模型',models.length+'',''],
+    ['厂商',orgCount+'',''],
+    ['最贵旗舰',priciest?'$'+priciest.blended.toFixed(2):'—',priciest?priciest.name:''],
+    ['最便宜前沿',cheapest?'$'+cheapest.blended.toFixed(3):'—',cheapest?cheapest.name:''],
+  ].map(([k,v,sub])=>`<div class="stat"><div class="k">${k}</div><div class="v">${esc(v)}</div>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>`).join('');
+
+  renderScatter(flags);
+  renderPrice(models);
+  renderProviders(orgs);
+  renderTable(flags);
+}
+function fmtTime(ts){try{return new Date(ts).toLocaleString('zh-CN',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch{return''}}
+
+/* ---------- 能力×价格散点 ---------- */
+function renderScatter(flags){
+  const el=$('#scatterChart');el.innerHTML='';
+  if(!flags.length){el.innerHTML='<p style="color:var(--muted);padding:20px;text-align:center">暂无数据</p>';return;}
+  const W=920,H=430,m={l:52,r:150,t:26,b:44};
+  const xs=flags.map(f=>f.cap), minX=Math.min(50,...xs)-3, maxX=100;
+  const ys=flags.map(f=>Math.log10(Math.max(f.blended,0.001))), minY=Math.min(...ys)-0.4, maxY=Math.max(...ys)+0.4;
+  const X=c=>m.l+(c-minX)/(maxX-minX)*(W-m.l-m.r);
+  const Y=v=>m.t+(1-(Math.log10(Math.max(v,0.001))-minY)/(maxY-minY))*(H-m.t-m.b);
+  const parts=[`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%" role="img">`];
+  // grid
+  for(let g=0;g<=4;g++){const c=minX+(maxX-minX)*g/4;
+    parts.push(`<line x1="${X(c)}" y1="${m.t}" x2="${X(c)}" y2="${H-m.b}" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+    parts.push(`<text x="${X(c)}" y="${H-26}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--font-mono)">${Math.round(c)}</text>`);}
+  // y ticks (log)
+  const ticks=[0.01,0.03,0.1,0.3,1,3,10,30,100];
+  ticks.forEach(v=>{if(Math.log10(v)<minY||Math.log10(v)>maxY)return;
+    parts.push(`<line x1="${m.l}" y1="${Y(v)}" x2="${W-m.r}" y2="${Y(v)}" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+    parts.push(`<text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="10.5" fill="var(--muted)" font-family="var(--font-mono)">$${v}</text>`);});
+  parts.push(`<text x="${m.l-8}" y="${m.t-8}" text-anchor="end" font-size="10.5" fill="var(--faint)" font-family="var(--font-mono)">$/M</text>`);
+  // points（气泡大小 = 上下文，范围收窄避免拥挤）
+  const rad=f=>Math.min(7,3+Math.log10(Math.max(f.ctx/131072,1))*2.5);
+  flags.forEach(f=>{
+    const color=f.open?'var(--open)':'var(--closed)';
+    parts.push(`<circle class="pt" data-id="${esc(f.id)}" cx="${X(f.cap)}" cy="${Y(f.blended)}" r="${rad(f).toFixed(1)}" fill="${color}" opacity="0.85" stroke="var(--surface)" stroke-width="1.5"/>`);
+  });
+  // 标签：只标前 8，用引导线 + 纵向错开，避免文字与气泡互相压
+  const labelPts=flags.slice().sort((a,b)=>b.cap-a.cap).slice(0,8).sort((a,b)=>Y(a.blended)-Y(b.blended));
+  const placed=[];
+  labelPts.forEach(f=>{
+    let ly=Y(f.blended)+4;
+    for(const p of placed){ if(Math.abs(ly-p)<16) ly=p+16; }
+    placed.push(ly);
+    const x1=X(f.cap)+rad(f)+3, x2=x1+9;
+    parts.push(`<line x1="${x1}" y1="${Y(f.blended)}" x2="${x2}" y2="${ly}" stroke="var(--faint)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+    parts.push(`<text x="${x2+4}" y="${ly+3.5}" font-size="10.5" fill="var(--muted)">${esc(shortName(f.id))}</text>`);
+  });
+  parts.push('</svg>');
+  // tooltip（fixed 定位，滚动下仍正确）
+  const wrap=document.createElement('div');wrap.style.cssText='position:relative;overflow-x:auto';
+  wrap.innerHTML=parts.join('');
+  const svg=wrap.querySelector('svg');svg.style.overflow='visible';svg.style.minWidth='700px';
+  const tip=document.createElement('div');tip.className='tip';el.appendChild(tip);
+  wrap.addEventListener('mousemove',ev=>{
+    const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width*W;const py=(ev.clientY-rect.top)/rect.height*H;
+    let best=null,bd=1e9;
+    flags.forEach(f=>{const dx=X(f.cap)-px,dy=Y(f.blended)-py,d=dx*dx+dy*dy;if(d<bd){bd=d;best=f;}});
+    if(!best||bd>900){tip.style.display='none';return;}
+    tip.innerHTML=`<div class="t-name">${esc(best.name)}</div><div class="t-org">${esc(orgName(best.org))} · 能力 ${best.cap} · ${best.open?'开源':'闭源'}</div>
+      <div class="row"><span>输入</span><b>${fmt$(best.input)}/M</b></div><div class="row"><span>输出</span><b>${fmt$(best.output)}/M</b></div>
+      <div class="row"><span>上下文</span><b>${fmtCtx(best.ctx)}</b></div>`;
+    tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;
+    let tx=ev.clientX+16,ty=ev.clientY+12;
+    if(tx+tw>window.innerWidth-8)tx=ev.clientX-tw-16;
+    if(ty+th>window.innerHeight-8)ty=ev.clientY-th-12;
+    tip.style.left=tx+'px';tip.style.top=ty+'px';
+  });
+  wrap.addEventListener('mouseleave',()=>tip.style.display='none');
+  el.appendChild(wrap);
+}
+function shortName(id){const s=id.split('/')[1]||id;return s.length>16?s.slice(0,15)+'…':s;}
+function fmtCtx(c){return c>=1000000?(c/1000000).toFixed(2)+'M':c>=1000?Math.round(c/1000)+'k':''+c;}
+
+/* ---------- 价格分布（全模型对数轴点带） ---------- */
+function renderPrice(models){
+  const el=$('#priceChart');el.innerHTML='';
+  if(!models.length)return;
+  const W=900,H=250,m={l:50,r:16,t:20,b:40};
+  const vals=models.map(x=>Math.log10(Math.max(x.blended,0.001)));
+  const minY=Math.min(...vals)-0.15,maxY=Math.max(...vals)+0.15;
+  const X=v=>m.l+(Math.log10(Math.max(v,0.001))-minY)/(maxY-minY)*(W-m.l-m.r);
+  // 确定性伪随机 y 抖动
+  const jit=id=>{let h=2166136261;for(const c of id){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return ((h>>>0)%1000)/1000;};
+  const parts=[`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%" role="img">`];
+  const ticks=[0.01,0.03,0.1,0.3,1,3,10,30,100];
+  ticks.forEach(v=>{if(Math.log10(v)<minY||Math.log10(v)>maxY)return;
+    parts.push(`<line x1="${X(v)}" y1="${m.t}" x2="${X(v)}" y2="${H-m.b}" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+    parts.push(`<text x="${X(v)}" y="${H-20}" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="var(--font-mono)">$${v}</text>`);});
+  parts.push(`<text x="${m.l-8}" y="${H-20}" text-anchor="end" font-size="10.5" fill="var(--faint)" font-family="var(--font-mono)">$/M</text>`);
+  models.forEach(x=>{
+    const j=jit(x.id);const y=m.t+6+j*(H-m.t-m.b-12);
+    const color=x.open?'var(--open)':'var(--closed)';
+    parts.push(`<circle class="pt" data-id="${esc(x.id)}" cx="${X(x.blended)}" cy="${y}" r="2.6" fill="${color}" opacity="0.5"/>`);
+  });
+  parts.push('</svg>');
+  const wrap=document.createElement('div');wrap.style.cssText='position:relative;overflow-x:auto';
+  wrap.innerHTML=parts.join('');
+  const svg=wrap.querySelector('svg');svg.style.overflow='visible';svg.style.minWidth='700px';
+  const tip=document.createElement('div');tip.className='tip';el.appendChild(tip);
+  wrap.addEventListener('mousemove',ev=>{
+    const rect=svg.getBoundingClientRect();const px=(ev.clientX-rect.left)/rect.width*W;const py=(ev.clientY-rect.top)/rect.height*H;
+    let best=null,bd=1e9;
+    models.forEach(x=>{const j=jit(x.id);const y=m.t+6+j*(H-m.t-m.b-12);const dx=X(x.blended)-px,dy=y-py,d=dx*dx+dy*dy;if(d<bd){bd=d;best=x;}});
+    if(!best||bd>400){tip.style.display='none';return;}
+    tip.innerHTML=`<div class="t-name">${esc(best.name)}</div><div class="t-org">${esc(orgName(best.org))} · ${best.open?'开源':'闭源'}</div>
+      <div class="row"><span>综合价</span><b>${fmt$(best.blended)}/M</b></div><div class="row"><span>上下文</span><b>${fmtCtx(best.ctx)}</b></div>`;
+    tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;
+    let tx=ev.clientX+16,ty=ev.clientY+12;
+    if(tx+tw>window.innerWidth-8)tx=ev.clientX-tw-16;
+    if(ty+th>window.innerHeight-8)ty=ev.clientY-th-12;
+    tip.style.left=tx+'px';tip.style.top=ty+'px';
+  });
+  wrap.addEventListener('mouseleave',()=>tip.style.display='none');
+  el.appendChild(wrap);
+}
+
+/* ---------- 厂商全景 ---------- */
+function renderProviders(orgs){
+  const rows=Object.entries(orgs).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const max=rows[0]?rows[0][1]:1;
+  $('#providerBars').innerHTML=rows.map(([o,c])=>
+    `<div class="bar-row"><span class="nm">${esc(orgName(o))}</span><div class="track"><div class="fill" style="width:${(c/max*100).toFixed(1)}%"></div></div><span class="cnt">${c}</span></div>`
+  ).join('');
+}
+
+/* ---------- 前沿模型表 ---------- */
+function renderTable(flags){
+  const rows=flags.slice().sort((a,b)=>b.cap-a.cap).slice(0,20);
+  $('#modelTable').innerHTML=`
+    <thead><tr><th>模型</th><th class="num">能力</th><th class="num">输入 $/M</th><th class="num">输出 $/M</th><th class="num">上下文</th><th>开源</th></tr></thead>
+    <tbody>${rows.map(f=>`
+      <tr>
+        <td><span class="m-name">${esc(f.name)}</span><br><span class="m-org">${esc(orgName(f.org))}</span></td>
+        <td class="num"><span class="capbar"><span class="track"><span class="fill" style="width:${(f.cap/100*100).toFixed(0)}%"></span></span><b>${f.cap}</b></span></td>
+        <td class="num">${fmt$(f.input)}</td>
+        <td class="num">${fmt$(f.output)}</td>
+        <td class="num">${fmtCtx(f.ctx)}</td>
+        <td><span class="chip ${f.open?'open':'closed'}">${f.open?'开源':'闭源'}</span></td>
+      </tr>`).join('')}
+    </tbody>`;
+}
+
+/* ---------- 主题 / 页脚 / 启动 ---------- */
+function applyTheme(){const th=store.get('ai.theme','auto');if(th==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',th);}
+$('#themeBtn').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme');const sd=window.matchMedia('(prefers-color-scheme: dark)').matches;let n;if(!cur)n=sd?'light':'dark';else n=cur==='dark'?'light':'dark';store.set('ai.theme',n);applyTheme();};
+$('#refreshBtn').onclick=refresh;
+$('#footer').innerHTML=`<b>数据来源</b>：价格、上下文与开源标识来自 <b>OpenRouter</b> 公共模型接口（openrouter.ai，实时）；「能力指数」为编辑评分（0–100，非基准分），LMSYS 竞技场 Elo 因国内不可达未采用。
+<br><b>说明</b>：综合价格 = (输入价 × 3 + 输出价) ÷ 4。本页仅供趋势观察参考，不构成任何模型选型或投资建议。`;
+applyTheme();
+refresh();
+</script>
