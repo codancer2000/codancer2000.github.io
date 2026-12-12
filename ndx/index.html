@@ -4,7 +4,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
    设计系统 · 暗色优先（市场终端风格）
@@ -12,57 +12,23 @@
    颜色：蓝色强调 + 语义状态色（红涨绿跌，符合中文市场惯例）
    ============================================================ */
 :root{
-  color-scheme: dark;
-  --bg:#0a0d13; --surface:#11161e; --surface-2:#171e29; --surface-3:#1d2634;
-  --border:#222b3a; --border-strong:#2e3a4d;
-  --fg:#e9eef6; --muted:#8b98aa; --faint:#5c6878;
-  --accent:#338ced; --accent-2:#e76624;
-  --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
-  --up:#ff6b6b; --up-bg:rgba(235,98,99,.16);
-  --down:#0aac23; --down-bg:rgba(10,172,35,.16);
-  --good:#0aac23; --good-bg:rgba(10,172,35,.15);
-  --warn:#fbb315; --warn-bg:rgba(251,179,21,.16); --warn-text:#ffd166;
-  --serious:#f18a59; --serious-bg:rgba(241,138,89,.16); --serious-text:#ff9a6b;
-  --crit:#ff6b6b; --crit-bg:rgba(220,60,61,.16); --crit-text:#ff8a8a;
-  --neutral:#8b98aa; --neutral-bg:rgba(139,152,170,.15);
-  --shadow:0 10px 30px rgba(0,0,0,.35);
-  --font-body:'Inter',-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
-  --font-display:'Space Grotesk','Inter',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
-  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: light){
-  :root:not([data-theme="dark"]){
-    color-scheme: light;
-    --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e6ecf5;
-    --border:#dfe5ee; --border-strong:#cbd5e3;
-    --fg:#17202c; --muted:#5b6675; --faint:#8a97a8;
-    --accent:#257de0; --accent-2:#f47230;
-    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
-    --up:#dc3c3d; --up-bg:rgba(220,60,61,.10);
-    --down:#008a17; --down-bg:rgba(0,138,23,.11);
-    --good:#008a17; --good-bg:rgba(0,138,23,.11);
-    --warn:#8a5b00; --warn-bg:rgba(251,179,21,.20); --warn-text:#8a5b00;
-    --serious:#b04a1e; --serious-bg:rgba(241,138,89,.20); --serious-text:#b04a1e;
-    --crit:#c62828; --crit-bg:rgba(220,60,61,.12); --crit-text:#c62828;
-    --neutral:#5b6675; --neutral-bg:rgba(91,102,117,.12);
-    --shadow:0 8px 24px rgba(23,32,44,.08);
-  }
-}
-:root[data-theme="light"]{
   color-scheme: light;
-  --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e6ecf5;
-  --border:#dfe5ee; --border-strong:#cbd5e3;
-  --fg:#17202c; --muted:#5b6675; --faint:#8a97a8;
-  --accent:#257de0; --accent-2:#f47230;
-  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
-  --up:#dc3c3d; --up-bg:rgba(220,60,61,.10);
-  --down:#008a17; --down-bg:rgba(0,138,23,.11);
-  --good:#008a17; --good-bg:rgba(0,138,23,.11);
-  --warn:#8a5b00; --warn-bg:rgba(251,179,21,.20); --warn-text:#8a5b00;
-  --serious:#b04a1e; --serious-bg:rgba(241,138,89,.20); --serious-text:#b04a1e;
-  --crit:#c62828; --crit-bg:rgba(220,60,61,.12); --crit-text:#c62828;
-  --neutral:#5b6675; --neutral-bg:rgba(91,102,117,.12);
-  --shadow:0 8px 24px rgba(23,32,44,.08);
+  --bg:#faf9f5; --surface:#ffffff; --surface-2:#f1eee6; --surface-3:#ebe6da;
+  --border:#e8e3d7; --border-strong:#d7d1c2;
+  --fg:#23211d; --muted:#6f6a60; --faint:#a29b8d;
+  --accent:#b45534; --accent-2:#8f4023;
+  --series-1:#b45534; --series-2:#3d7a72; --series-3:#d9932f;
+  --up:#c0392b; --up-bg:rgba(192,57,43,.10);
+  --down:#1a7a3a; --down-bg:rgba(26,122,58,.10);
+  --good:#1a7a3a; --good-bg:rgba(26,122,58,.10);
+  --warn:#a16207; --warn-bg:rgba(161,98,7,.14); --warn-text:#8a5404;
+  --serious:#c05621; --serious-bg:rgba(192,86,33,.13); --serious-text:#9c4318;
+  --crit:#b91c1c; --crit-bg:rgba(185,28,28,.10); --crit-text:#a11515;
+  --neutral:#6f6a60; --neutral-bg:rgba(111,106,96,.12);
+  --shadow:0 8px 24px rgba(35,33,29,.07);
+  --font-body:'Inter',-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+  --font-display:'Fraunces','Songti SC','STSong','Noto Serif SC','SimSun',serif;
+  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -79,9 +45,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* ---------- 顶栏 ---------- */
 .topbar{
-  position:sticky;top:env(safe-area-inset-top,0px);z-index:40;
-  background:color-mix(in srgb,var(--bg) 82%,transparent);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border-bottom:1px solid var(--border);
   margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));
   padding-inline:max(16px,env(safe-area-inset-left,0px));
@@ -89,7 +52,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .topbar-inner{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:11px;margin-right:auto;min-width:0}
 .logo{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;
-  background:linear-gradient(135deg,var(--accent),#1b64be);color:#fff;font-family:var(--font-display);font-weight:700;font-size:15px}
+  background:linear-gradient(135deg,var(--accent),#8f4023);color:#fff;font-family:var(--font-display);font-weight:700;font-size:15px}
 .brand h1{font-size:16px;font-weight:700;margin:0;letter-spacing:-.01em;white-space:nowrap}
 .brand small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px;white-space:nowrap}
 .bar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -225,7 +188,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 dialog.modal{border:1px solid var(--border-strong);border-radius:16px;background:var(--surface);color:var(--fg);
   padding:0;width:min(560px,calc(100vw - 32px));box-shadow:var(--shadow)}
-dialog.modal::backdrop{background:rgba(4,7,12,.6);backdrop-filter:blur(3px)}
+dialog.modal::backdrop{background:rgba(35,33,29,.45);backdrop-filter:blur(3px)}
 .modal-inner{padding:22px 24px}
 .modal-inner h2{margin:0 0 4px;font-size:17px}
 .modal-inner .m-sub{color:var(--muted);font-size:13px;margin:0 0 18px}
@@ -240,7 +203,7 @@ dialog.modal::backdrop{background:rgba(4,7,12,.6);backdrop-filter:blur(3px)}
 .btn{border:1px solid var(--border-strong);background:var(--surface-2);color:var(--fg);border-radius:9px;padding:8px 16px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
 .btn:hover{background:var(--surface-3)}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn-primary:hover{background:#2b7fd6}
+.btn-primary:hover{background:var(--accent-hover,#8f4023)}
 .conn-status{font-size:12.5px;margin-top:10px;padding:9px 11px;border-radius:9px;display:none}
 .conn-ok{display:block;background:var(--good-bg);color:var(--good)}
 .conn-err{display:block;background:var(--crit-bg);color:var(--crit-text)}
@@ -255,7 +218,42 @@ kbd{background:var(--surface-3);border:1px solid var(--border-strong);border-rad
   .card-spark{width:96px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- 站点外壳（与博客一致的导航 / 页脚） ---------- */
+.site-header{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);
+  margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px))) calc(-1*max(16px,env(safe-area-inset-right,0px)));
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+.site-header-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;min-height:60px}
+.site-brand{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:1.12rem;letter-spacing:-.01em;color:var(--fg);text-decoration:none}
+.site-brand img{width:22px;height:22px;display:block}
+.site-nav{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.site-nav a{display:inline-block;padding:6px 11px;border-radius:8px;font-size:.88rem;color:var(--muted);text-decoration:none}
+.site-nav a:hover{color:var(--fg);background:var(--surface-2)}
+.site-nav a.on{color:var(--fg);font-weight:600}
+.site-footer{border-top:1px solid var(--border);margin-top:44px}
+.site-footer-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:64px;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));font-size:.85rem;color:var(--faint)}
+.site-footer-inner a{color:var(--muted);text-decoration:none}
+.site-footer-inner a:hover{color:var(--fg)}
+@media(max-width:640px){.site-nav a{padding:6px 8px;font-size:.82rem}}
 </style>
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="/">
+      <img src="/favicon.svg" alt="Meng Space" width="22" height="22">
+      <span>Meng Space</span>
+    </a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/blog/">Blog</a>
+      <a href="/moments/">Moments</a>
+      <a href="/library/">Library</a>
+      <a href="/tools/" class="on">Tools</a>
+    </nav>
+  </div>
+</header>
 
 <div class="topbar">
   <div class="topbar-inner">
@@ -271,7 +269,6 @@ kbd{background:var(--surface-3);border:1px solid var(--border-strong);border-rad
       <span class="badge" id="timeBadge">—</span>
       <button class="iconbtn" id="refreshBtn" title="刷新数据">⟳</button>
       <button class="iconbtn" id="settingsBtn" title="数据源设置">⚙</button>
-      <button class="iconbtn" id="themeBtn" title="切换主题">◐</button>
     </div>
   </div>
 </div>
@@ -365,10 +362,10 @@ kbd{background:var(--surface-3);border:1px solid var(--border-strong);border-rad
     <p class="m-sub">浏览器因跨域限制无法直连 FRED/Nasdaq，需一个本地或边缘数据代理。</p>
     <div class="field">
       <label for="proxyUrl">数据代理地址</label>
-      <input type="url" id="proxyUrl" placeholder="http://127.0.0.1:8787" spellcheck="false">
+      <input type="url" id="proxyUrl" placeholder="https://ndx-proxy.codancer2000.workers.dev" spellcheck="false">
       <div class="hint">
-        本地启动：在项目目录运行 <code>node proxy.mjs</code>（零依赖，端口 8787）。<br>
-        常驻部署：将 <code>worker.js</code> 部署到 Cloudflare Workers，把 Worker 地址填到这里。
+        默认已使用常驻的 Cloudflare Worker，任何设备（含手机）都可直连。<br>
+        本机开发可改用 <code>http://127.0.0.1:8787</code>（运行 <code>node proxy.mjs</code>）。
       </div>
     </div>
     <div class="conn-status" id="connStatus"></div>
@@ -379,6 +376,13 @@ kbd{background:var(--surface-3);border:1px solid var(--border-strong);border-rad
     </div>
   </div>
 </dialog>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span>© 2026 Codancer</span>
+    <a href="https://github.com/codancer2000" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>
 
 <script>
 /* ============================================================
@@ -922,7 +926,7 @@ function render(){
 /* ---------- 数据加载 ---------- */
 let DATA = null;
 let currentRange = '1y';
-const settings = store.get('ndx.settings', { proxyUrl: 'http://127.0.0.1:8787' });
+const settings = store.get('ndx.settings', { proxyUrl: 'https://ndx-proxy.codancer2000.workers.dev' });
 
 function fetchTimeout(url, ms){
   const ctrl = new AbortController();
@@ -939,9 +943,11 @@ async function loadLive(proxyUrl){
   return data;
 }
 
-async function refresh(){
-  $('#refreshBtn').classList.add('spin');
-  setBadge('加载中…','demo');
+let _refreshing = false;
+async function refresh(silent){
+  if (_refreshing) return;
+  _refreshing = true;
+  if (!silent){ $('#refreshBtn').classList.add('spin'); setBadge('加载中…','demo'); }
   try {
     if (settings.proxyUrl){
       const data = await loadLive(settings.proxyUrl);
@@ -963,7 +969,8 @@ async function refresh(){
   render();
   const t = DATA && DATA.generated ? DATA.generated : new Date().toISOString();
   $('#timeBadge').textContent = '更新于 ' + fmtTime(t);
-  $('#refreshBtn').classList.remove('spin');
+  if (!silent){ $('#refreshBtn').classList.remove('spin'); }
+  _refreshing = false;
 }
 function fmtTime(iso){
   try { const d=new Date(iso); return d.toLocaleString('zh-CN',{hour12:false, month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'}); } catch { return iso; }
@@ -973,29 +980,13 @@ function setBadge(label, kind){
   $('#srcBadge').className = 'badge ' + (kind==='live'?'badge-live':kind==='stale'?'badge-stale':'badge-demo');
 }
 
-/* ---------- 主题 ---------- */
-function applyTheme(){
-  const th = store.get('ndx.theme', 'auto');
-  if (th==='auto'){ document.documentElement.removeAttribute('data-theme'); }
-  else document.documentElement.setAttribute('data-theme', th);
-}
-$('#themeBtn').onclick = ()=>{
-  const cur = document.documentElement.getAttribute('data-theme');
-  const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  let next;
-  if (!cur) next = sysDark ? 'light' : 'dark';
-  else next = cur==='dark' ? 'light' : 'dark';
-  store.set('ndx.theme', next);
-  applyTheme();
-};
-
 /* ---------- 设置弹层 ---------- */
 const modal = $('#settingsModal');
 $('#settingsBtn').onclick = ()=>{ $('#proxyUrl').value = settings.proxyUrl||''; $('#connStatus').className='conn-status'; modal.showModal(); };
 $('#cancelBtn').onclick = ()=> modal.close();
 $('#bannerSetup').onclick = ()=>{ $('#proxyUrl').value = settings.proxyUrl||''; modal.showModal(); };
 $('#saveBtn').onclick = ()=>{
-  settings.proxyUrl = $('#proxyUrl').value.trim() || 'http://127.0.0.1:8787';
+  settings.proxyUrl = $('#proxyUrl').value.trim() || 'https://ndx-proxy.codancer2000.workers.dev';
   store.set('ndx.settings', settings);
   modal.close();
   $('#demoBanner').hidden = true;
@@ -1012,7 +1003,7 @@ $('#testBtn').onclick = async ()=>{
     else throw new Error('bad');
   } catch(e){ el.className='conn-status conn-err'; el.textContent='✗ 无法连接。请确认代理已启动（node proxy.mjs），或地址是否正确。'; }
 };
-$('#refreshBtn').onclick = refresh;
+$('#refreshBtn').onclick = () => refresh();
 
 /* ---------- 区间切换 ---------- */
 $('#rangeTabs').addEventListener('click', (e)=>{
@@ -1034,7 +1025,9 @@ function renderFooter(){
 }
 
 /* ---------- 启动 ---------- */
-applyTheme();
 renderFooter();
 refresh();
+// 自动刷新：每 60 秒重新拉取（代理侧已缓存，开销小）；回到前台立即刷新一次
+setInterval(() => { if (!document.hidden) refresh(true); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true); });
 </script>

@@ -4,60 +4,28 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
    AI 模型雷达 · 视觉系统（与纳斯达克仪表盘同源，暗色优先）
    ============================================================ */
 :root{
-  color-scheme: dark;
-  --bg:#0a0d13; --surface:#11161e; --surface-2:#171e29; --surface-3:#1d2634;
-  --border:#222b3a; --border-strong:#2e3a4d;
-  --fg:#e9eef6; --muted:#8b98aa; --faint:#5c6878;
-  --accent:#338ced; --accent-2:#e76624;
-  --series-1:#338ced; --series-2:#e76624;
-  --open:#00a888; --open-bg:rgba(0,168,136,.15);
-  --closed:#e76624; --closed-bg:rgba(231,102,36,.15);
-  --good:#0aac23; --good-bg:rgba(10,172,35,.15);
-  --warn:#fbb315; --warn-bg:rgba(251,179,21,.16); --warn-text:#ffd166;
-  --crit:#ff6b6b; --crit-bg:rgba(220,60,61,.16); --crit-text:#ff8a8a;
-  --neutral:#8b98aa; --neutral-bg:rgba(139,152,170,.15);
-  --shadow:0 10px 30px rgba(0,0,0,.35);
-  --font-body:'Inter',-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
-  --font-display:'Space Grotesk','Inter',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
-  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: light){
-  :root:not([data-theme="dark"]){
-    color-scheme: light;
-    --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e6ecf5;
-    --border:#dfe5ee; --border-strong:#cbd5e3;
-    --fg:#17202c; --muted:#5b6675; --faint:#8a97a8;
-    --accent:#257de0; --accent-2:#f47230;
-    --series-1:#257de0; --series-2:#f47230;
-    --open:#00b894; --open-bg:rgba(0,184,148,.12);
-    --closed:#f47230; --closed-bg:rgba(244,114,48,.12);
-    --good:#008a17; --good-bg:rgba(0,138,23,.11);
-    --warn:#8a5b00; --warn-bg:rgba(251,179,21,.20); --warn-text:#8a5b00;
-    --crit:#c62828; --crit-bg:rgba(220,60,61,.12); --crit-text:#c62828;
-    --neutral:#5b6675; --neutral-bg:rgba(91,102,117,.12);
-    --shadow:0 8px 24px rgba(23,32,44,.08);
-  }
-}
-:root[data-theme="light"]{
   color-scheme: light;
-  --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e6ecf5;
-  --border:#dfe5ee; --border-strong:#cbd5e3;
-  --fg:#17202c; --muted:#5b6675; --faint:#8a97a8;
-  --accent:#257de0; --accent-2:#f47230;
-  --series-1:#257de0; --series-2:#f47230;
-  --open:#00b894; --open-bg:rgba(0,184,148,.12);
-  --closed:#f47230; --closed-bg:rgba(244,114,48,.12);
-  --good:#008a17; --good-bg:rgba(0,138,23,.11);
-  --warn:#8a5b00; --warn-bg:rgba(251,179,21,.20); --warn-text:#8a5b00;
-  --crit:#c62828; --crit-bg:rgba(220,60,61,.12); --crit-text:#c62828;
-  --neutral:#5b6675; --neutral-bg:rgba(91,102,117,.12);
-  --shadow:0 8px 24px rgba(23,32,44,.08);
+  --bg:#faf9f5; --surface:#ffffff; --surface-2:#f1eee6; --surface-3:#ebe6da;
+  --border:#e8e3d7; --border-strong:#d7d1c2;
+  --fg:#23211d; --muted:#6f6a60; --faint:#a29b8d;
+  --accent:#b45534; --accent-2:#8f4023;
+  --series-1:#b45534; --series-2:#d9932f;
+  --open:#1a7a3a; --open-bg:rgba(26,122,58,.10);
+  --closed:#b45534; --closed-bg:rgba(180,85,52,.12);
+  --good:#1a7a3a; --good-bg:rgba(26,122,58,.10);
+  --warn:#a16207; --warn-bg:rgba(161,98,7,.14); --warn-text:#8a5404;
+  --crit:#b91c1c; --crit-bg:rgba(185,28,28,.10); --crit-text:#a11515;
+  --neutral:#6f6a60; --neutral-bg:rgba(111,106,96,.12);
+  --shadow:0 8px 24px rgba(35,33,29,.07);
+  --font-body:'Inter',-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+  --font-display:'Fraunces','Songti SC','STSong','Noto Serif SC','SimSun',serif;
+  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;
@@ -66,13 +34,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .mono{font-family:var(--font-mono)}
 .wrap{max-width:1180px;margin:0 auto;padding-block:0 56px}
 
-.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:color-mix(in srgb,var(--bg) 82%,transparent);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);
+.topbar{border-bottom:1px solid var(--border);
   margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
 .topbar-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:11px;margin-right:auto;min-width:0}
 .logo{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;
-  background:linear-gradient(135deg,var(--accent),#1b64be);color:#fff;font-family:var(--font-display);font-weight:700;font-size:15px}
+  background:linear-gradient(135deg,var(--accent),#8f4023);color:#fff;font-family:var(--font-display);font-weight:700;font-size:15px}
 .brand h1{font-size:16px;font-weight:700;margin:0;letter-spacing:-.01em;white-space:nowrap}
 .brand small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
 .bar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -137,7 +104,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 .bar-row{display:flex;align-items:center;gap:12px;padding:7px 0}
 .bar-row .nm{width:88px;flex:none;font-size:12.5px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar-row .track{flex:1;height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden}
-.bar-row .fill{height:100%;border-radius:7px;background:linear-gradient(90deg,var(--accent),#6aabf1)}
+.bar-row .fill{height:100%;border-radius:7px;background:linear-gradient(90deg,var(--accent),var(--series-2))}
 .bar-row .cnt{width:34px;flex:none;text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted)}
 
 .footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;line-height:1.7}
@@ -145,7 +112,42 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 .banner{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:12px;font-size:13px;margin:16px 0 0;border:1px solid;background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
 .banner b{color:var(--warn-text)}
 .banner .err{display:inline-block;margin-top:3px;font-size:11px;color:var(--muted);font-family:var(--font-mono)}
+
+/* ---------- 站点外壳（与博客一致的导航 / 页脚） ---------- */
+.site-header{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);
+  margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px))) calc(-1*max(16px,env(safe-area-inset-right,0px)));
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+.site-header-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;min-height:60px}
+.site-brand{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:1.12rem;letter-spacing:-.01em;color:var(--fg);text-decoration:none}
+.site-brand img{width:22px;height:22px;display:block}
+.site-nav{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.site-nav a{display:inline-block;padding:6px 11px;border-radius:8px;font-size:.88rem;color:var(--muted);text-decoration:none}
+.site-nav a:hover{color:var(--fg);background:var(--surface-2)}
+.site-nav a.on{color:var(--fg);font-weight:600}
+.site-footer{border-top:1px solid var(--border);margin-top:44px}
+.site-footer-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:64px;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));font-size:.85rem;color:var(--faint)}
+.site-footer-inner a{color:var(--muted);text-decoration:none}
+.site-footer-inner a:hover{color:var(--fg)}
+@media(max-width:640px){.site-nav a{padding:6px 8px;font-size:.82rem}}
 </style>
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="/">
+      <img src="/favicon.svg" alt="Meng Space" width="22" height="22">
+      <span>Meng Space</span>
+    </a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/blog/">Blog</a>
+      <a href="/moments/">Moments</a>
+      <a href="/library/">Library</a>
+      <a href="/tools/" class="on">Tools</a>
+    </nav>
+  </div>
+</header>
 
 <div class="topbar">
   <div class="topbar-inner">
@@ -160,7 +162,6 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
       <span class="badge badge-live" id="srcBadge"><span class="dot"></span><span id="srcLabel">加载中…</span></span>
       <span class="badge" id="timeBadge">—</span>
       <button class="iconbtn" id="refreshBtn" title="刷新数据">⟳</button>
-      <button class="iconbtn" id="themeBtn" title="切换主题">◐</button>
     </div>
   </div>
 </div>
@@ -210,6 +211,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 
   <div class="footer" id="footer"></div>
 </div>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span>© 2026 Codancer</span>
+    <a href="https://github.com/codancer2000" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>
 
 <script>
 'use strict';
@@ -496,11 +504,8 @@ function renderTable(flags){
 }
 
 /* ---------- 主题 / 页脚 / 启动 ---------- */
-function applyTheme(){const th=store.get('ai.theme','auto');if(th==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',th);}
-$('#themeBtn').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme');const sd=window.matchMedia('(prefers-color-scheme: dark)').matches;let n;if(!cur)n=sd?'light':'dark';else n=cur==='dark'?'light':'dark';store.set('ai.theme',n);applyTheme();};
 $('#refreshBtn').onclick=refresh;
 $('#footer').innerHTML=`<b>数据来源</b>：价格、上下文与开源标识来自 <b>OpenRouter</b> 公共模型接口（openrouter.ai）。页面优先请求实时源，不可达时使用<b>站内快照</b>（由 GitHub Actions 每日自动更新）。「能力指数」为编辑评分（0–100，非基准分）。
 <br><b>说明</b>：综合价格 = (输入价 × 3 + 输出价) ÷ 4。本页仅供趋势观察参考，不构成任何模型选型或投资建议。`;
-applyTheme();
 refresh();
 </script>
