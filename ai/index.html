@@ -28,6 +28,7 @@
   --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:50;background:var(--bg)}
@@ -288,6 +289,7 @@ function normalize(list){
   return out;
 }
 
+const PROXY_URL = 'https://ndx-proxy.codancer2000.workers.dev';
 function fetchTimeout(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{signal:c.signal}).finally(()=>clearTimeout(t));}
 
 function updateBanner(){
@@ -331,7 +333,7 @@ async function refresh(){
   $('#refreshBtn').classList.remove('spin');
   // 4) 后台尝试实时源，成功则无缝替换（失败不打扰）
   try{
-    const res=await fetchTimeout('https://openrouter.ai/api/v1/models',30000);
+    const res=await fetchTimeout(PROXY_URL + '/models',30000);
     const j=await res.json();
     const models=normalize(j.data||[]);
     if(models.length){
